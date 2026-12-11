@@ -1,0 +1,26 @@
+name: Node control-plane branch checks
+
+on:
+  push:
+    branches:
+      - feature/master-node-control-plane-v3
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-control-plane-{{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.2"
+          cache: true
+      - name: Run Go tests
+        run: go test ./...
