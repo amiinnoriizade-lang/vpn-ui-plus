@@ -77,7 +77,7 @@
   // endpoint fields are extracted from the actual generated URI; absent values
   // are omitted rather than fabricated.
   function parseConnectionCard(link, idx) {
-    const card = { key: link + ':' + idx, link, protocol: 'Connection', host: '', port: '', fields: [] };
+    const card = { key: link + ':' + idx, link, protocol: 'Connection', host: '', port: '', fields: [], credentialProfile: false, importable: true };
     const add = (label, value) => {
       if (value !== undefined && value !== null && String(value).trim() !== '') {
         card.fields.push({ label, value: String(value) });
@@ -134,6 +134,9 @@
         if (customVpn) {
           const protocolNames = { l2tp: 'L2TP', pptp: 'PPTP', openvpn: 'OpenVPN', openconnect: 'OpenConnect', sstp: 'SSTP', ikev2: 'IKEv2' };
           card.protocol = (vpnMatch && vpnMatch[1]) || protocolNames[scheme] || 'VPN';
+          card.credentialProfile = true;
+          card.importable = false;
+          card.name = (remark || card.protocol).replace(/\\s+(?:L2TP\\/IPsec|OpenVPN|OpenConnect|SSTP|IKEv2|PPTP)\\b.*$/i, '').trim() || card.protocol;
           add('Username', vpnField('user') || user || params.get('username'));
           add('Password', vpnField('pass') || pass || params.get('password'));
           add('IPsec PSK', vpnField('psk') || params.get('psk') || params.get('secret'));
@@ -183,8 +186,8 @@
       }
       add('Server', card.host);
       add('Port', card.port);
-      if (remark && !vpnMatch) add('Profile / Account', remark);
-      card.name = remark || card.protocol;
+      if (remark && !vpnMatch && !card.credentialProfile) add('Profile / Account', remark);
+      if (!card.name) card.name = remark || card.protocol;
       return card;
     } catch (e) {
       card.protocol = 'Connection profile';
