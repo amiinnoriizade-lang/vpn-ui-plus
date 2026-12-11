@@ -48,7 +48,7 @@ echo "== ocserv-bundle: arch=$ARCH gnutls=$GNUTLS_VER ocserv=$OCSERV_VER opencon
 
 # --- toolchain + static deps from Alpine ---------------------------------------
 apk add --no-cache \
-    build-base linux-headers pkgconf git wget file xz \
+    build-base linux-headers pkgconf git wget ca-certificates file xz \
     meson ninja samurai gperf \
     nettle-dev nettle-static gmp-dev gmp-static \
     libidn2-static libunistring-static \
@@ -58,6 +58,10 @@ apk add --no-cache \
     readline-dev readline-static ncurses-dev ncurses-static \
     libxml2-dev libxml2-static xz-dev xz-static \
     zlib-dev zlib-static >/dev/null
+
+# Minimal Alpine containers may not include a trusted CA bundle. wget then exits
+# with status 5 on the HTTPS source downloads below, even though networking works.
+update-ca-certificates >/dev/null
 
 # --- GnuTLS (static, self-contained) -------------------------------------------
 # --with-included-{libtasn1,unistring} pulls those into libgnutls.a so we don't
