@@ -2,7 +2,8 @@
 package model
 
 import (
-	"fmt"\n\t"time"
+	"fmt"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/xray"
