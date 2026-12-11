@@ -1,0 +1,185 @@
+package controller
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"errors"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/mhsanaei/3x-ui/v2/database"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
+)
+
+type nodeCreateForm struct {
+	Name    string `json:"name" form:"name" binding:"required"`
+	Address string `json:"address" form:"address" binding:"required"`
+	APIPort uint16 `json:"apiPort" form:"apiPort"`
+}
+
+type nodeHeartbeat struct {
+	Version string `json:"version"`
+}
+
+// NodeController owns the Master-side node registry. Node credentials are scoped
+// to one node and are never serialized after issuance.
+type NodeController struct{}
+
+func (a *NodeController) initRouter(g *gin.RouterGroup) {
+	admin := g.Group("/nodes")
+	admin.Use(requireSuperAdmin())
+	admin.GET("/list", a.list)
+	admin.POST("/create", a.create)
+	admin.POST("/rotate/:id", a.rotate)
+	admin.POST("/revoke/:id", a.revoke)
+
+	// This endpoint is intentionally outside /panel/api: a remote executor has no
+	// browser session. Its only authority is its own per-node bearer token.
+	g.POST("/node-api/v1/heartbeat", a.heartbeat)
+}
+
+func newNodeToken() (string, string, error) {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return "", "", err
+	}
+	token := "vupn_" + hex.EncodeToString(raw)
+	sum := sha256.Sum256([]byte(token))
+	return token, hex.EncodeToString(sum[:]), nil
+}
+
+func tokenDigest(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+func (a *NodeController) list(c *gin.Context) {
+	var nodes []model.Node
+	if err := database.GetDB().Order("id asc").Find(&nodes).Error; err != nil {
+		jsonMsg(c, "List nodes", err)
+		return
+	}
+	now := time.Now().Unix()
+	for i := range nodes {
+		if !nodes[i].Enabled || nodes[i].LastHeartbeat == 0 || now-nodes[i].LastHeartbeat > 90 {
+			nodes[i].Status = "offline"
+		} else {
+			nodes[i].Status = "online"
+		}
+	}
+	jsonObj(c, nodes, nil)
+}
+
+func (a *NodeController) create(c *gin.Context) {
+	var form nodeCreateForm
+	if err := c.ShouldBind(&form); err != nil {
+		jsonMsg(c, "Create node", errors.New("invalid node details"))
+		return
+	}
+	form.Name = strings.TrimSpace(form.Name)
+	form.Address = strings.TrimSpace(form.Address)
+	if len(form.Name) < 2 || len(form.Name) > 120 || len(form.Address) > 255 || strings.Contains(form.Address, "://") {
+		jsonMsg(c, "Create node", errors.New("invalid name or host"))
+		return
+	}
+	if net.ParseIP(form.Address) == nil && strings.ContainsAny(form.Address, " /\\") {
+		jsonMsg(c, "Create node", errors.New("address must be an IP address or hostname"))
+		return
+	}
+	if form.APIPort == 0 {
+		form.APIPort = 8443
+	}
+	token, digest, err := newNodeToken()
+	if err != nil {
+		jsonMsg(c, "Create node", err)
+		return
+	}
+	node := model.Node{Name: form.Name, Address: form.Address, APIPort: form.APIPort, TokenHash: digest, Enabled: true, Status: "offline"}
+	if err := database.GetDB().Create(&node).Error; err != nil {
+		jsonMsg(c, "Create node", err)
+		return
+	}
+	// Plaintext token is returned exactly once. It is not stored, logged or included
+	// in subsequent list responses.
+	jsonObj(c, gin.H{"node": node, "token": token}, nil)
+}
+
+func (a *NodeController) rotate(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		jsonMsg(c, "Rotate node token", errors.New("invalid node id"))
+		return
+	}
+	token, digest, err := newNodeToken()
+	if err != nil {
+		jsonMsg(c, "Rotate node token", err)
+		return
+	}
+	res := database.GetDB().Model(&model.Node{}).Where("id = ? AND enabled = ?", id, true).Updates(map[string]any{"token_hash": digest, "status": "offline", "last_heartbeat": 0})
+	if res.Error != nil {
+		jsonMsg(c, "Rotate node token", res.Error)
+		return
+	}
+	if res.RowsAffected == 0 {
+		jsonMsg(c, "Rotate node token", errors.New("node not found or disabled"))
+		return
+	}
+	jsonObj(c, gin.H{"token": token}, nil)
+}
+
+func (a *NodeController) revoke(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		jsonMsg(c, "Revoke node", errors.New("invalid node id"))
+		return
+	}
+	res := database.GetDB().Model(&model.Node{}).Where("id = ?", id).Updates(map[string]any{"enabled": false, "token_hash": "", "status": "offline", "last_heartbeat": 0})
+	if res.Error != nil {
+		jsonMsg(c, "Revoke node", res.Error)
+		return
+	}
+	if res.RowsAffected == 0 {
+		jsonMsg(c, "Revoke node", errors.New("node not found"))
+		return
+	}
+	jsonMsg(c, "Revoke node", nil)
+}
+
+func (a *NodeController) heartbeat(c *gin.Context) {
+	header := strings.TrimSpace(c.GetHeader("Authorization"))
+	if !strings.HasPrefix(header, "Bearer ") {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	token := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
+	if len(token) < 32 || len(token) > 128 {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	digest := tokenDigest(token)
+	var node model.Node
+	if err := database.GetDB().Where("token_hash = ? AND enabled = ?", digest, true).First(&node).Error; err != nil {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	// Constant-time verification is retained even though lookup uses the digest,
+	// so future storage changes cannot accidentally introduce string comparison.
+	if subtle.ConstantTimeCompare([]byte(node.TokenHash), []byte(digest)) != 1 {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	var body nodeHeartbeat
+	_ = c.ShouldBindJSON(&body)
+	now := time.Now().Unix()
+	if err := database.GetDB().Model(&node).Updates(map[string]any{"last_heartbeat": now, "status": "online", "version": strings.TrimSpace(body.Version)}).Error; err != nil {
+		c.AbortWithStatus(http.StatusInternalServerError)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "nodeId": node.ID, "heartbeat": now})
+}
