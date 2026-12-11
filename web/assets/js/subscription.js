@@ -146,11 +146,12 @@
           if (scheme === 'ss') {
             let auth = user;
             if (!auth && !url.hostname) auth = decodeB64(link.slice(5).split('#')[0]);
-            if (auth.includes(':')) {
-              const split = auth.indexOf(':');
-              add('Method', auth.slice(0, split));
-              add('Password', auth.slice(split + 1));
-            } else add('Credentials', decodeB64(auth) || auth);
+            const decodedAuth = auth.includes(':') ? auth : decodeB64(auth);
+            if (decodedAuth.includes(':')) {
+              const split = decodedAuth.indexOf(':');
+              add('Method', decodedAuth.slice(0, split));
+              add('Password', decodedAuth.slice(split + 1));
+            } else add('Credentials', decodedAuth || auth);
           } else if (scheme === 'wireguard') {
             add('Private key', user);
             addQuery(params, 'publickey', 'Server public key');
@@ -158,8 +159,10 @@
             addQuery(params, 'address', 'Client address');
             addQuery(params, 'mtu', 'MTU');
           } else {
-            add(scheme === 'vless' ? 'UUID' : 'Username / ID', user);
-            add('Password / Secret', pass);
+            if (scheme === 'vless') add('UUID', user);
+            else if (scheme === 'trojan') add('Password / Secret', user || pass);
+            else add('Username / ID', user);
+            if (scheme !== 'trojan') add('Password / Secret', pass);
           }
           addQuery(params, 'type', 'Transport');
           addQuery(params, 'security', 'Security');
