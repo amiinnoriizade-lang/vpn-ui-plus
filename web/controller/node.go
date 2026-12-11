@@ -31,8 +31,8 @@ type nodeHeartbeat struct {
 // to one node and are never serialized after issuance.
 type NodeController struct{}
 
-func (a *NodeController) initRouter(g *gin.RouterGroup) {
-	admin := g.Group("/nodes")
+func (a *NodeController) initRouter(root, api *gin.RouterGroup) {
+	admin := api.Group("/nodes")
 	admin.Use(requireSuperAdmin())
 	admin.GET("/list", a.list)
 	admin.POST("/create", a.create)
@@ -41,7 +41,7 @@ func (a *NodeController) initRouter(g *gin.RouterGroup) {
 
 	// This endpoint is intentionally outside /panel/api: a remote executor has no
 	// browser session. Its only authority is its own per-node bearer token.
-	g.POST("/node-api/v1/heartbeat", a.heartbeat)
+	root.POST("/node-api/v1/heartbeat", a.heartbeat)
 }
 
 func newNodeToken() (string, string, error) {
@@ -139,7 +139,12 @@ func (a *NodeController) revoke(c *gin.Context) {
 		jsonMsg(c, "Revoke node", errors.New("invalid node id"))
 		return
 	}
-	res := database.GetDB().Model(&model.Node{}).Where("id = ?", id).Updates(map[string]any{"enabled": false, "token_hash": "", "status": "offline", "last_heartbeat": 0})
+	_, revokedDigest, tokenErr := newNodeToken()
+	if tokenErr != nil {
+		jsonMsg(c, "Revoke node", tokenErr)
+		return
+	}
+	res := database.GetDB().Model(&model.Node{}).Where("id = ?", id).Updates(map[string]any{"enabled": false, "token_hash": revokedDigest, "status": "offline", "last_heartbeat": 0})
 	if res.Error != nil {
 		jsonMsg(c, "Revoke node", res.Error)
 		return
