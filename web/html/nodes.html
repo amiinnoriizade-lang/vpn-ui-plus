@@ -55,9 +55,22 @@
             <template slot="description">
               <div>[[ node.address ]]:[[ node.apiPort ]]</div>
               <small>[[ node.version || '—' ]] · {{ i18n "pages.nodes.lastHeartbeat" }}: [[ formatTime(node.lastHeartbeat) ]]</small>
+              <div v-if="nodeDiagnostics[node.id]" style="margin-top:10px">
+                <a-alert v-if="nodeDiagnostics[node.id].error" type="error" show-icon :message="nodeDiagnostics[node.id].error" />
+                <a-alert v-else-if="nodeDiagnostics[node.id].health" type="success" show-icon message="Connection successful">
+                  <div>[[ nodeDiagnostics[node.id].health.hostname || node.address ]] · [[ nodeDiagnostics[node.id].health.version || node.version || '—' ]]</div>
+                  <div>Capabilities: [[ (nodeDiagnostics[node.id].health.capabilities || []).join(', ') ]]</div>
+                </a-alert>
+                <div v-if="nodeDiagnostics[node.id].inbounds" style="margin-top:8px">
+                  <strong>Remote inbounds ([[ nodeDiagnostics[node.id].inbounds.length ]])</strong>
+                  <pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto">[[ JSON.stringify(nodeDiagnostics[node.id].inbounds, null, 2) ]]</pre>
+                </div>
+              </div>
             </template>
           </a-list-item-meta>
           <template slot="actions">
+            <a-button size="small" :loading="!!(nodeDiagnostics[node.id] && nodeDiagnostics[node.id].testing)" :disabled="!node.enabled" @click="testConnection(node)">Test connection</a-button>
+            <a-button size="small" :loading="!!(nodeDiagnostics[node.id] && nodeDiagnostics[node.id].loadingInbounds)" :disabled="!node.enabled" @click="loadNodeInbounds(node)">Inbounds</a-button>
             <a-popconfirm title="{{ i18n "pages.nodes.rotateConfirm" }}" @confirm="rotateToken(node)">
               <a-button size="small" :disabled="!node.enabled">{{ i18n "pages.nodes.rotate" }}</a-button>
             </a-popconfirm>
@@ -89,6 +102,7 @@
       loading: false,
       creating: false,
       issuedToken: '',
+      nodeDiagnostics: {},
       form: { name: '', address: '', apiPort: 8443 },
       onlineLabel: '{{ i18n "online" }}',
       offlineLabel: '{{ i18n "offline" }}'
@@ -115,6 +129,29 @@
           await this.loadNodes();
         } catch (e) { this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}'); }
         finally { this.creating = false; }
+      },
+      async testConnection(node) {
+        this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id] || {}, { testing: true, error: '', health: null }));
+        try {
+          const msg = await HttpUtil.get('/panel/api/nodes/test/' + node.id);
+          if (!msg || !msg.success || !msg.obj) throw new Error((msg && msg.msg) || 'Node connection test failed');
+          this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id], { testing: false, health: msg.obj, error: '' }));
+          this.$message.success('Node connection successful');
+        } catch (e) {
+          this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id], { testing: false, health: null, error: (e && e.message) || 'Node connection failed' }));
+          this.$message.error((e && e.message) || 'Node connection failed');
+        }
+      },
+      async loadNodeInbounds(node) {
+        this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id] || {}, { loadingInbounds: true, error: '' }));
+        try {
+          const msg = await HttpUtil.get('/panel/api/nodes/inbounds/' + node.id);
+          if (!msg || !msg.success || !Array.isArray(msg.obj)) throw new Error((msg && msg.msg) || 'Could not load remote inbounds');
+          this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id], { loadingInbounds: false, inbounds: msg.obj }));
+        } catch (e) {
+          this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id], { loadingInbounds: false, error: (e && e.message) || 'Could not load remote inbounds' }));
+          this.$message.error((e && e.message) || 'Could not load remote inbounds');
+        }
       },
       async rotateToken(node) {
         try {
