@@ -1,0 +1,77 @@
+name: Build and publish Linux AMD64 release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing Git tag to build and attach the binary to (for example v1.0.2)
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build self-contained Linux AMD64 binary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Install Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.2"
+          cache: true
+
+      - name: Verify build tools
+        run: |
+          set -eux
+          go version
+          docker version
+          git --version
+
+      - name: Build complete panel and bundled VPN daemons
+        env:
+          DOCKER_NET: --network=host
+        run: |
+          set -euxo pipefail
+          chmod +x build.sh
+          ./build.sh --force
+
+      - name: Verify executable
+        run: |
+          set -eux
+          test -s build/out/vpn-ui-amd64
+          file build/out/vpn-ui-amd64
+          file build/out/vpn-ui-amd64 | grep -q ELF
+          chmod 0755 build/out/vpn-ui-amd64
+          sha256sum build/out/vpn-ui-amd64 | tee build/out/vpn-ui-amd64.sha256
+
+      - name: Publish binary to this repository's release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          set -euo pipefail
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          test -n "$TAG"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "VPN-UI-PLUS $TAG" --notes "Self-contained Linux AMD64 build."
+          fi
+          gh release upload "$TAG" build/out/vpn-ui-amd64 build/out/vpn-ui-amd64.sha256 --clobber
+          gh release edit "$TAG" --prerelease=false
+          echo "Published https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/vpn-ui-amd64"
