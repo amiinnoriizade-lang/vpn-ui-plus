@@ -1,127 +1,97 @@
 {{ template "page/head_start" .}}
-<style>
-  .nodes-page { background:#f1f4f8 !important; color:#1b2a40 !important; min-height:100vh; }
-  .nodes-page .bo-page-head { margin:22px 0 20px; align-items:center; }
-  .nodes-page .bo-page-head h1 { color:#17243a !important; font-size:26px; font-weight:800; margin:0 0 6px; }
-  .nodes-page .bo-page-head p { color:#68788e !important; margin:0; }
-  .nodes-page .ant-card { border:1px solid #e0e6ee !important; border-radius:15px !important; background:#fff !important; box-shadow:0 5px 18px rgba(27,42,64,.055) !important; }
-  .nodes-page .ant-card-head { border-bottom:1px solid #edf0f4 !important; background:#fff !important; border-radius:15px 15px 0 0 !important; }
-  .nodes-page .ant-card-head-title { color:#24344b !important; font-weight:800; }
-  .nodes-page .ant-form-item-label > label { color:#52637a !important; font-weight:650; }
-  .nodes-page .ant-input,.nodes-page .ant-input-number { border-radius:9px !important; border-color:#d8e0e9 !important; }
-  .nodes-page .ant-btn-primary { background:#087f8c !important; border-color:#087f8c !important; border-radius:9px !important; }
-  .nodes-page .node-entry { padding:16px 0 !important; border-bottom:1px solid #edf0f4 !important; }
-  .nodes-page .node-entry:last-child { border-bottom:0 !important; }
-  .nodes-page .node-address { color:#66768c; font:12px/1.6 ui-monospace,monospace; overflow-wrap:anywhere; }
-  .nodes-page .node-meta { color:#8793a4; font-size:12px; margin-top:5px; }
-  .nodes-page .node-actions { display:flex; flex-wrap:wrap; gap:7px; }
-  .nodes-page .node-security-note { border-radius:9px; background:#f2f7f8; border:1px solid #dcebed; color:#47636a; }
-  .nodes-page .node-empty { padding:42px 12px; text-align:center; color:#75849a; }
-  .nodes-page .node-empty-icon { width:54px;height:54px;display:grid;place-items:center;margin:0 auto 12px;border-radius:16px;background:#edf4f5;color:#087f8c;font-size:25px; }
-  .nodes-page .node-inbounds { max-height:55vh; overflow:auto; background:#17243a; color:#edf3fb; padding:14px; border-radius:10px; white-space:pre-wrap; overflow-wrap:anywhere; }
-  @media(max-width:767px){ .nodes-page .bo-page-head{align-items:flex-start;gap:12px;flex-direction:column;} .nodes-page .node-actions{margin-top:12px;} }
-</style>
 {{ template "page/head_end" .}}
 {{ template "page/body_start" .}}
 {{template "page/shell_start" . }}
-<div class="nodes-page" style="padding:20px;min-height:calc(100vh - 60px)">
-  <div class="bo-page-head">
-    <div>
-      <h1>{{ i18n "pages.nodes.title" }}</h1>
-      <p>{{ i18n "pages.nodes.intro" }}</p>
-    </div>
-    <a-button icon="reload" @click="loadNodes" :loading="loading">{{ i18n "pages.nodes.refresh" }}</a-button>
+<div class="bo-page-head">
+  <div>
+    <h1>{{ i18n "pages.nodes.title" }}</h1>
+    <p>{{ i18n "pages.nodes.intro" }}</p>
   </div>
-
-  <a-alert v-if="issuedToken" type="warning" show-icon closable
-    message="{{ i18n "pages.nodes.tokenOnce" }}" style="margin-bottom:18px">
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <code style="overflow-wrap:anywhere;color:#17243a">[[ issuedToken ]]</code>
-      <a-button size="small" icon="copy" @click="copyToken">{{ i18n "copy" }}</a-button>
-    </div>
-  </a-alert>
-
-  <a-row :gutter="[18,18]">
-    <a-col :xs="24" :lg="9">
-      <a-card title="{{ i18n "pages.nodes.add" }}" :bordered="false">
-        <a-form layout="vertical">
-          <a-form-item label="{{ i18n "pages.nodes.name" }}">
-            <a-input v-model.trim="form.name" maxlength="120" placeholder="e.g. Amsterdam-01" />
-          </a-form-item>
-          <a-form-item label="{{ i18n "pages.nodes.address" }}">
-            <a-input v-model.trim="form.address" placeholder="node.example.com or IP address" />
-          </a-form-item>
-          <a-form-item label="{{ i18n "pages.nodes.apiPort" }}">
-            <a-input-number v-model="form.apiPort" :min="1" :max="65535" style="width:100%" />
-          </a-form-item>
-          <a-button type="primary" block :loading="creating" :disabled="!form.name || !form.address" @click="createNode">
-            <a-icon type="plus-circle" /> {{ i18n "pages.nodes.create" }}
-          </a-button>
-        </a-form>
-        <a-alert class="node-security-note" type="info" show-icon style="margin-top:16px"
-          message="{{ i18n "pages.nodes.securityNote" }}" />
-      </a-card>
-    </a-col>
-
-    <a-col :xs="24" :lg="15">
-      <a-card title="{{ i18n "pages.nodes.registered" }}" :bordered="false">
-        <template #extra><a-tag color="blue">[[ nodes.length ]]</a-tag></template>
-        <div v-if="!loading && nodes.length===0" class="node-empty">
-          <div class="node-empty-icon"><a-icon type="cluster" /></div>
-          <strong style="display:block;color:#34445b;margin-bottom:5px">{{ i18n "pages.nodes.empty" }}</strong>
-          <span>Add a node using the form. The node agent must be installed and reachable over HTTPS.</span>
-        </div>
-        <a-spin :spinning="loading">
-          <div v-for="node in nodes" :key="node.id" class="node-entry">
-            <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
-              <div style="min-width:0;flex:1">
-                <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:7px">
-                  <strong style="font-size:15px;color:#1b2a40">[[ node.name ]]</strong>
-                  <a-tag :color="node.status==='online' ? 'green' : 'default'">
-                    <a-icon :type="node.status==='online' ? 'check-circle' : 'clock-circle'" />
-                    [[ node.status==='online' ? onlineLabel : offlineLabel ]]
-                  </a-tag>
-                  <a-tag v-if="!node.enabled" color="red">{{ i18n "disabled" }}</a-tag>
-                </div>
-                <div class="node-address">[[ node.address ]]:[[ node.apiPort ]]</div>
-                <div class="node-meta">Agent [[ node.version || '—' ]] · {{ i18n "pages.nodes.lastHeartbeat" }}: [[ formatTime(node.lastHeartbeat) ]]</div>
-              </div>
-              <div class="node-actions">
-                <a-button size="small" icon="api" :loading="testingId===node.id" :disabled="!node.enabled" @click="testConnection(node)">Test connection</a-button>
-                <a-button size="small" icon="unordered-list" :loading="inboundsId===node.id" :disabled="!node.enabled" @click="loadInbounds(node)">Inbounds</a-button>
-                <a-popconfirm title="{{ i18n "pages.nodes.rotateConfirm" }}" @confirm="rotateToken(node)">
-                  <a-button size="small" :disabled="!node.enabled">{{ i18n "pages.nodes.rotate" }}</a-button>
-                </a-popconfirm>
-                <a-popconfirm title="{{ i18n "pages.nodes.revokeConfirm" }}" @confirm="revokeNode(node)">
-                  <a-button size="small" type="danger" :disabled="!node.enabled">{{ i18n "pages.nodes.revoke" }}</a-button>
-                </a-popconfirm>
-              </div>
-            </div>
-          </div>
-        </a-spin>
-      </a-card>
-    </a-col>
-  </a-row>
-
-  <a-modal title="Remote node inbounds" :visible="inboundsVisible" @cancel="inboundsVisible=false" :footer="null" width="760px">
-    <div class="node-inbounds">[[ JSON.stringify(remoteInbounds, null, 2) ]]</div>
-  </a-modal>
+  <a-button icon="reload" @click="loadNodes" :loading="loading">{{ i18n "pages.nodes.refresh" }}</a-button>
 </div>
+
+<a-alert v-if="issuedToken" type="warning" show-icon closable
+  message="{{ i18n "pages.nodes.tokenOnce" }}" style="margin-bottom:16px">
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <code style="overflow-wrap:anywhere">[[ issuedToken ]]</code>
+    <a-button size="small" icon="copy" @click="copyToken">{{ i18n "copy" }}</a-button>
+  </div>
+</a-alert>
+
+<a-row :gutter="[16,16]">
+  <a-col :xs="24" :lg="9">
+    <a-card title="{{ i18n "pages.nodes.add" }}" :bordered="false">
+      <a-form layout="vertical">
+        <a-form-item label="{{ i18n "pages.nodes.name" }}">
+          <a-input v-model="form.name" maxlength="120" />
+        </a-form-item>
+        <a-form-item label="{{ i18n "pages.nodes.address" }}">
+          <a-input v-model="form.address" placeholder="node.example.com" />
+        </a-form-item>
+        <a-form-item label="{{ i18n "pages.nodes.apiPort" }}">
+          <a-input-number v-model="form.apiPort" :min="1" :max="65535" style="width:100%" />
+        </a-form-item>
+        <a-button type="primary" block :loading="creating" :disabled="!form.name || !form.address" @click="createNode">
+          {{ i18n "pages.nodes.create" }}
+        </a-button>
+      </a-form>
+      <a-alert type="info" show-icon style="margin-top:14px"
+        message="{{ i18n "pages.nodes.securityNote" }}" />
+    </a-card>
+  </a-col>
+  <a-col :xs="24" :lg="15">
+    <a-card title="{{ i18n "pages.nodes.registered" }}" :bordered="false">
+      <a-empty v-if="!loading && nodes.length===0" description="{{ i18n "pages.nodes.empty" }}" />
+      <a-list v-else :data-source="nodes" :loading="loading" item-layout="horizontal">
+        <a-list-item slot="renderItem" slot-scope="node">
+          <a-list-item-meta>
+            <template slot="title">
+              <strong>[[ node.name ]]</strong>
+              <a-tag :color="node.status==='online' ? 'green' : 'default'">
+                [[ node.status==='online' ? onlineLabel : offlineLabel ]]
+              </a-tag>
+              <a-tag v-if="!node.enabled" color="red">{{ i18n "disabled" }}</a-tag>
+            </template>
+            <template slot="description">
+              <div>[[ node.address ]]:[[ node.apiPort ]]</div>
+              <small>[[ node.version || '—' ]] · {{ i18n "pages.nodes.lastHeartbeat" }}: [[ formatTime(node.lastHeartbeat) ]]</small>
+            </template>
+          </a-list-item-meta>
+          <template slot="actions">
+            <a-popconfirm title="{{ i18n "pages.nodes.rotateConfirm" }}" @confirm="rotateToken(node)">
+              <a-button size="small" :disabled="!node.enabled">{{ i18n "pages.nodes.rotate" }}</a-button>
+            </a-popconfirm>
+            <a-popconfirm title="{{ i18n "pages.nodes.revokeConfirm" }}" @confirm="revokeNode(node)">
+              <a-button size="small" type="danger" :disabled="!node.enabled">{{ i18n "pages.nodes.revoke" }}</a-button>
+            </a-popconfirm>
+          </template>
+        </a-list-item>
+      </a-list>
+    </a-card>
+  </a-col>
+</a-row>
 {{template "page/shell_end" . }}
+
 {{template "page/body_scripts" .}}
 {{template "component/aSidebar" .}}
 {{template "component/aThemeSwitch" .}}
+
 <script>
   const app = new Vue({
     delimiters: ['[[', ']]'],
     mixins: [MediaQueryMixin],
     el: '#app',
     data: {
-      themeSwitcher, pageTitle: '{{ i18n "pages.nodes.title" }}', pageClass: 'nodes-page',
-      nodes: [], loading: false, creating: false, issuedToken: '',
-      testingId: null, inboundsId: null, inboundsVisible: false, remoteInbounds: [],
+      themeSwitcher,
+      pageTitle: '{{ i18n "pages.nodes.title" }}',
+      pageClass: 'nodes-page',
+      nodes: [],
+      loading: false,
+      creating: false,
+      issuedToken: '',
       form: { name: '', address: '', apiPort: 8443 },
-      onlineLabel: '{{ i18n "online" }}', offlineLabel: '{{ i18n "offline" }}'
+      onlineLabel: '{{ i18n "online" }}',
+      offlineLabel: '{{ i18n "offline" }}'
     },
     methods: {
       async loadNodes() {
@@ -130,14 +100,15 @@
           const msg = await HttpUtil.get('/panel/api/nodes/list');
           if (msg && msg.success) this.nodes = msg.obj || [];
           else this.$message.error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
-        } catch (e) { this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}'); }
-        finally { this.loading = false; }
+        } catch (e) {
+          this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}');
+        } finally { this.loading = false; }
       },
       async createNode() {
         this.creating = true;
         try {
           const msg = await HttpUtil.post('/panel/api/nodes/create', this.form);
-          if (!msg || !msg.success || !msg.obj || !msg.obj.token) throw new Error((msg && msg.msg) || 'Node registration failed');
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
           this.issuedToken = msg.obj.token;
           this.form = { name: '', address: '', apiPort: 8443 };
           this.$message.success('{{ i18n "pages.nodes.created" }}');
@@ -145,30 +116,10 @@
         } catch (e) { this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}'); }
         finally { this.creating = false; }
       },
-      async testConnection(node) {
-        this.testingId = node.id;
-        try {
-          const msg = await HttpUtil.get('/panel/api/nodes/test/' + node.id);
-          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Connection test failed');
-          this.$message.success('Node agent connection verified');
-          await this.loadNodes();
-        } catch (e) { this.$message.error((e && e.message) || 'Connection test failed'); }
-        finally { this.testingId = null; }
-      },
-      async loadInbounds(node) {
-        this.inboundsId = node.id;
-        try {
-          const msg = await HttpUtil.get('/panel/api/nodes/inbounds/' + node.id);
-          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Could not load inbounds');
-          this.remoteInbounds = msg.obj || [];
-          this.inboundsVisible = true;
-        } catch (e) { this.$message.error((e && e.message) || 'Could not load inbounds'); }
-        finally { this.inboundsId = null; }
-      },
       async rotateToken(node) {
         try {
           const msg = await HttpUtil.post('/panel/api/nodes/rotate/' + node.id);
-          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Token rotation failed');
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
           this.issuedToken = msg.obj.token;
           this.$message.success('{{ i18n "pages.nodes.rotated" }}');
           await this.loadNodes();
@@ -177,7 +128,7 @@
       async revokeNode(node) {
         try {
           const msg = await HttpUtil.post('/panel/api/nodes/revoke/' + node.id);
-          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Node revoke failed');
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
           this.issuedToken = '';
           this.$message.success('{{ i18n "pages.nodes.revoked" }}');
           await this.loadNodes();
@@ -186,7 +137,8 @@
       copyToken() {
         if (!this.issuedToken) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(this.issuedToken).then(() => this.$message.success('{{ i18n "copied" }}'))
+          navigator.clipboard.writeText(this.issuedToken)
+            .then(() => this.$message.success('{{ i18n "copied" }}'))
             .catch(() => this.$message.warning('{{ i18n "pages.nodes.copyHttpsOnly" }}'));
         } else this.$message.warning('{{ i18n "pages.nodes.copyHttpsOnly" }}');
       },
