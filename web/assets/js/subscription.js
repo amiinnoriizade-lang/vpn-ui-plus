@@ -132,7 +132,7 @@
 
         if (customVpn) {
           card.protocol = vpnMatch[1];
-          add('Username', vpnField('user'));
+          add('Username', vpnField('user') || user);
           add('Password', vpnField('pass') || pass || user);
           add('IPsec PSK', vpnField('psk'));
         } else {
