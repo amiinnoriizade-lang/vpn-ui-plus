@@ -54,6 +54,45 @@
   --dark-color-table-filter-dropdown-bg:var(--dark-color-surface-200);
 }
 
+
+/* VPN-UI-PLUS theme: legacy Ant Design controls use the same sky / pink palette. */
+body.plus {
+  --color-primary-100:#8b5cf6;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.98) 0,transparent 34%),
+    radial-gradient(ellipse at 88% 18%,rgba(255,183,221,.42) 0,transparent 32%),
+    radial-gradient(ellipse at 18% 82%,rgba(133,218,255,.45) 0,transparent 35%),
+    linear-gradient(135deg,#dff6ff 0%,#eaf5ff 45%,#fff0f8 100%);
+  background-attachment:fixed;
+}
+body.plus .ant-menu:not(.ant-menu-horizontal) .ant-menu-item-selected {
+  color:#713c91;
+  background:linear-gradient(100deg,rgba(255,224,241,.96),rgba(227,234,255,.94)) !important;
+  border:1px solid rgba(255,117,194,.25);
+  animation:none;
+}
+body.plus .ant-menu-item-active,
+body.plus .ant-menu-item:hover,
+body.plus .ant-menu-submenu-title:hover,
+body.plus .ant-menu-item:active,
+body.plus .ant-menu-submenu-title:active {
+  color:#8b4db4;
+  background:rgba(227,241,255,.82);
+}
+body.plus .ant-btn-primary {
+  color:#fff;
+  border-color:transparent;
+  background:linear-gradient(110deg,#f05bb5,#9870f5 55%,#56b9f5);
+  box-shadow:0 9px 20px rgba(173,91,190,.20);
+}
+body.plus .ant-input,
+body.plus .ant-select-selection,
+body.plus .ant-input-number,
+body.plus .ant-picker {
+  border-color:rgba(157,178,220,.55);
+  background:rgba(255,255,255,.82);
+}
+
 html[data-theme-animations='off'] {
   .ant-menu,
   .ant-layout-sider,
