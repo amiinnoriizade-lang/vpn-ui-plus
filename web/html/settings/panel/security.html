@@ -41,4 +41,28 @@
         </a-setting-list-item>
     </a-collapse-panel>
 </a-collapse>
+
+    <a-collapse-panel key="3" header='{{ i18n "pages.settings.security.nodeApiTokens" }}'>
+        <a-alert type="info" show-icon message='{{ i18n "pages.settings.security.nodeApiTokensDesc" }}' />
+        <a-row :gutter="[8, 8]" style="margin-top: 12px">
+            <a-col :xs="24" :md="8"><a-input v-model="nodeTokenForm.name" placeholder='{{ i18n "pages.settings.security.nodeName" }}'></a-input></a-col>
+            <a-col :xs="24" :md="8"><a-input v-model="nodeTokenForm.address" placeholder='{{ i18n "pages.settings.security.nodeAddress" }}'></a-input></a-col>
+            <a-col :xs="24" :md="4"><a-input-number v-model="nodeTokenForm.apiPort" :min="1" :max="65535" style="width:100%" placeholder="8443"></a-input-number></a-col>
+            <a-col :xs="24" :md="4"><a-button type="primary" :loading="nodeTokens.loading" @click="createSecurityNodeToken">{{ i18n "pages.settings.security.createNodeToken" }}</a-button></a-col>
+        </a-row>
+        <a-alert v-if="nodeTokens.issued" type="success" show-icon style="margin-top:12px" message='{{ i18n "pages.settings.security.nodeTokenShownOnce" }}'>
+            <template #description><a-input :value="nodeTokens.issued" readonly></a-input><a-button size="small" @click="copySecurityNodeToken">{{ i18n "pages.settings.security.copyToken" }}</a-button></template>
+        </a-alert>
+        <a-table v-if="nodeTokens.items.length" :data-source="nodeTokens.items" :row-key="r => r.id" :pagination="false" size="small" style="margin-top:12px">
+            <a-table-column key="name" data-index="name" title='{{ i18n "pages.settings.security.nodeName" }}'></a-table-column>
+            <a-table-column key="address" data-index="address" title='{{ i18n "pages.settings.security.nodeAddress" }}'></a-table-column>
+            <a-table-column key="status" data-index="status" title='{{ i18n "pages.settings.security.nodeStatus" }}'></a-table-column>
+            <a-table-column key="actions" title='{{ i18n "pages.settings.security.actions" }}'>
+                <template slot-scope="text, record"><a-space>
+                    <a-button size="small" @click="rotateSecurityNodeToken(record)">{{ i18n "pages.settings.security.rotateToken" }}</a-button>
+                    <a-button size="small" type="danger" @click="revokeSecurityNodeToken(record)">{{ i18n "pages.settings.security.revokeToken" }}</a-button>
+                </a-space></template>
+            </a-table-column>
+        </a-table>
+    </a-collapse-panel>
 {{end}}
