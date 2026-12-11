@@ -17,7 +17,8 @@ UNIT_FALLBACK="vpn-ui"
 # ($DEST install-menu), never curled from the repo's default branch: that would pin
 # a menu from a different release than the binary it drives.
 MENU="/usr/bin/vpn-ui"
-DL_URL="https://github.com/$REPO/releases/latest/download/$ASSET"
+RELEASE_TAG="test-a04ab5f"
+DL_URL="https://github.com/$REPO/releases/download/$RELEASE_TAG/$ASSET"
 # The panel keeps its SQLite DB next to the binary (exe dir). Backups go beside it.
 DB="$DEST_DIR/vpn-ui.db"
 BACKUP_DIR="$DEST_DIR/backups"
@@ -118,13 +119,9 @@ else die "need 'curl' or 'wget' to download the release."; fi
 # Resolve + download the latest release asset
 msg "Fetching latest release of $REPO"
 
-# Best-effort: read the release tag from the /releases/latest redirect (display only).
-ver=""
-if [[ "$DL" == "curl" ]]; then
-    ver="$(curl -sILo /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null \
-           | grep -oE 'tag/[^/[:space:]]+$' | sed 's#tag/##' || true)"
-fi
-[[ -n "$ver" ]] && act "latest release: ${GREEN}${ver}${R}" || act "asset: ${GREEN}${ASSET}${R}"
+# Install the exact release whose binary was verified in Actions.
+ver="$RELEASE_TAG"
+act "release: ${GREEN}${ver}${R}"
 if [[ "$MODE" == "update" ]]; then
     act "mode:   ${YELLOW}update${R} (${OLD_VER:-unknown} -> ${ver:-latest})"
 else
