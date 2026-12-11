@@ -402,32 +402,63 @@
         return parts.length === 2 ? groups < 8 : groups === 8;
       },
       async loadSecurityNodeTokens() {
-        const msg = await HttpUtil.get('/panel/api/nodes/list');
-        if (msg && msg.success) this.nodeTokens.items = msg.obj || [];
+        this.nodeTokens.loading = true;
+        try {
+          const msg = await HttpUtil.get('/panel/api/nodes/list');
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Unable to load registered nodes');
+          this.nodeTokens.items = Array.isArray(msg.obj) ? msg.obj : [];
+        } catch (e) {
+          this.$message.error((e && e.message) || 'Unable to load registered nodes');
+        } finally {
+          this.nodeTokens.loading = false;
+        }
       },
       async createSecurityNodeToken() {
         const name = (this.nodeTokenForm.name || '').trim();
         const address = (this.nodeTokenForm.address || '').trim();
-        if (!name || !address) return;
+        const apiPort = Number(this.nodeTokenForm.apiPort) || 8443;
+        if (!name || !address || apiPort < 1 || apiPort > 65535) {
+          this.$message.warning('Enter a node name, address, and valid API port.');
+          return;
+        }
         this.nodeTokens.loading = true;
-        const msg = await HttpUtil.post('/panel/api/nodes/create', { name, address, apiPort: Number(this.nodeTokenForm.apiPort) || 8443 });
-        this.nodeTokens.loading = false;
-        if (msg && msg.success && msg.obj && msg.obj.token) {
+        try {
+          const msg = await HttpUtil.post('/panel/api/nodes/create', { name, address, apiPort });
+          if (!msg || !msg.success || !msg.obj || !msg.obj.token) throw new Error((msg && msg.msg) || 'Node token creation failed');
           this.nodeTokens.issued = msg.obj.token;
           this.nodeTokenForm = { name: '', address: '', apiPort: 8443 };
+          this.$message.success('{{ i18n "pages.settings.security.nodeTokenShownOnce" }}');
           await this.loadSecurityNodeTokens();
+        } catch (e) {
+          this.$message.error((e && e.message) || 'Node token creation failed');
+        } finally {
+          this.nodeTokens.loading = false;
         }
       },
       async rotateSecurityNodeToken(record) {
-        const msg = await HttpUtil.post('/panel/api/nodes/rotate/' + record.id);
-        if (msg && msg.success && msg.obj && msg.obj.token) { this.nodeTokens.issued = msg.obj.token; await this.loadSecurityNodeTokens(); }
+        try {
+          const msg = await HttpUtil.post('/panel/api/nodes/rotate/' + record.id);
+          if (!msg || !msg.success || !msg.obj || !msg.obj.token) throw new Error((msg && msg.msg) || 'Token rotation failed');
+          this.nodeTokens.issued = msg.obj.token;
+          this.$message.success('{{ i18n "pages.settings.security.nodeTokenShownOnce" }}');
+          await this.loadSecurityNodeTokens();
+        } catch (e) { this.$message.error((e && e.message) || 'Token rotation failed'); }
       },
       async revokeSecurityNodeToken(record) {
-        const msg = await HttpUtil.post('/panel/api/nodes/revoke/' + record.id);
-        if (msg && msg.success) await this.loadSecurityNodeTokens();
+        try {
+          const msg = await HttpUtil.post('/panel/api/nodes/revoke/' + record.id);
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Token revocation failed');
+          this.$message.success('{{ i18n "pages.settings.security.revokeToken" }}');
+          await this.loadSecurityNodeTokens();
+        } catch (e) { this.$message.error((e && e.message) || 'Token revocation failed'); }
       },
       copySecurityNodeToken() {
-        if (this.nodeTokens.issued && navigator.clipboard) navigator.clipboard.writeText(this.nodeTokens.issued);
+        if (!this.nodeTokens.issued) return;
+        const copy = navigator.clipboard && navigator.clipboard.writeText
+          ? navigator.clipboard.writeText(this.nodeTokens.issued)
+          : Promise.reject(new Error('Clipboard requires a secure HTTPS connection'));
+        copy.then(() => this.$message.success('{{ i18n "copied" }}'))
+          .catch(e => this.$message.error((e && e.message) || 'Copy failed'));
       },
       async getAllSetting() {
         const msg = await HttpUtil.post("/panel/setting/all");
