@@ -44,7 +44,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, customGeo *service.Custom
 	// Node administration is super-admin only; remote heartbeat uses a separate
 	// bearer-token route and never inherits browser-session authentication.
 	nodes := &NodeController{}
-	nodes.initRouter(api)
+	nodes.initRouter(g, api)
 
 	// Inbounds API
 	inbounds := api.Group("/inbounds")
