@@ -260,6 +260,112 @@
         .subscription-page .subscription-link-box { padding:16px 12px; font-size:11px; }
     }
 
+
+    /* Plus subscription refresh: calm midnight surface, readable config-first cards. */
+    .subscription-page {
+        --vup-ink:#e7edff; --vup-muted:#9ba9ca;
+        color:#e7edff !important;
+        background:
+          radial-gradient(ellipse at 12% 0%,rgba(45,105,170,.22),transparent 38%),
+          radial-gradient(ellipse at 92% 18%,rgba(155,65,145,.17),transparent 34%),
+          linear-gradient(145deg,#101827 0%,#151c30 52%,#21182d 100%) !important;
+        background-attachment:fixed !important;
+    }
+    .subscription-page .ant-card.subscription-card {
+        background:linear-gradient(145deg,rgba(25,36,57,.97),rgba(31,30,51,.96)) !important;
+        border:1px solid rgba(112,151,210,.26) !important;
+        box-shadow:0 24px 60px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06) !important;
+    }
+    .subscription-page .ant-card-head {
+        background:linear-gradient(100deg,rgba(36,58,87,.9),rgba(70,42,76,.72)) !important;
+        border-bottom:1px solid rgba(130,160,210,.18) !important;
+    }
+    .subscription-page .ant-card-head-title,
+    .subscription-page .sub-section-heading,
+    .subscription-page .sub-detail-head strong,
+    .subscription-page .sub-link-head strong { color:#edf2ff !important; }
+    .subscription-page .sub-section-heading small,
+    .subscription-page .sub-stat-card span,
+    .subscription-page .sub-detail-field span { color:#aab8d5 !important; }
+    .subscription-page .sub-stat-card {
+        border:1px solid rgba(132,166,220,.2) !important;
+        background:linear-gradient(145deg,rgba(35,51,76,.92),rgba(43,39,65,.9)) !important;
+        box-shadow:0 9px 22px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.04) !important;
+    }
+    .subscription-page .sub-stat-card strong { color:#f0f4ff !important; }
+    .subscription-page .sub-detail-card,
+    .subscription-page .sub-link-card {
+        background:linear-gradient(145deg,rgba(30,44,68,.96),rgba(43,35,62,.94)) !important;
+        border:1px solid rgba(135,164,218,.24) !important;
+        box-shadow:0 14px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04) !important;
+    }
+    .subscription-page .sub-detail-field {
+        background:rgba(13,23,40,.62) !important;
+        border-color:rgba(124,158,213,.2) !important;
+    }
+    .subscription-page .sub-detail-field strong { color:#e8efff !important; }
+    .subscription-page .sub-ready-config {
+        margin:0 0 13px; padding:14px;
+        border:1px solid rgba(99,190,224,.3); border-radius:15px;
+        background:linear-gradient(135deg,rgba(10,24,42,.94),rgba(35,27,53,.94));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    }
+    .subscription-page .sub-ready-config-head {
+        display:flex; align-items:center; justify-content:space-between; gap:10px;
+        margin-bottom:10px; color:#bfeaff; font-size:12px; font-weight:850;
+    }
+    .subscription-page .sub-ready-config-head .ant-btn {
+        flex:0 0 auto; border:1px solid rgba(88,208,235,.35) !important;
+        background:rgba(43,117,148,.22) !important; color:#d9f8ff !important;
+    }
+    .subscription-page .sub-config-value {
+        display:block; width:100%; max-height:150px; overflow:auto;
+        margin:0; padding:12px; border-radius:10px;
+        white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-all;
+        color:#e8f4ff; background:#080f1c;
+        border:1px solid rgba(111,170,220,.2);
+        font:12px/1.65 var(--font-mono,monospace);
+        user-select:text;
+    }
+    .subscription-page .sub-config-hint { margin-top:8px; color:#91a5c7; font-size:11px; }
+    .subscription-page .sub-detail-more { background:transparent !important; }
+    .subscription-page .sub-detail-more .ant-collapse-item { border:0 !important; }
+    .subscription-page .sub-detail-more .ant-collapse-header {
+        padding:9px 2px !important; color:#aebfdf !important; font-size:12px; font-weight:750;
+    }
+    .subscription-page .ant-descriptions-view {
+        background:rgba(27,40,62,.82) !important;
+        border-color:rgba(132,164,216,.2) !important;
+    }
+    .subscription-page .ant-descriptions-item-label {
+        color:#aebbd7 !important; background:rgba(37,56,82,.85) !important;
+        border-color:rgba(132,164,216,.16) !important;
+    }
+    .subscription-page .ant-descriptions-item-content {
+        color:#e7edff !important; background:rgba(23,35,55,.88) !important;
+        border-color:rgba(132,164,216,.16) !important;
+    }
+    .subscription-page .qr-box {
+        background:linear-gradient(145deg,rgba(37,49,73,.96),rgba(53,38,66,.94)) !important;
+        border-color:rgba(132,164,216,.25) !important;
+    }
+    .subscription-page .qr-tag { color:#f1ddff !important; background:linear-gradient(90deg,#653d79,#315d80) !important; }
+    .subscription-page .sub-config-btn {
+        color:#e8edff !important; background:linear-gradient(145deg,#273d5c,#49304f) !important;
+        border-color:rgba(142,170,220,.28) !important;
+    }
+    .subscription-page .ant-divider { color:#aab9d8 !important; }
+    .subscription-page .ant-select-selection,
+    .subscription-page .ant-input {
+        color:#e8edff !important; background:#202d45 !important;
+        border-color:rgba(142,170,220,.32) !important;
+    }
+    @media(max-width:575px) {
+        .subscription-page .sub-ready-config { padding:11px; }
+        .subscription-page .sub-ready-config-head { align-items:flex-start; flex-direction:column; }
+        .subscription-page .sub-config-value { font-size:11px; }
+    }
+
 </style>
 {{ template "page/head_end" .}}
 
@@ -375,16 +481,25 @@
                                         <div><span class="sub-protocol-kicker">{{ i18n "subscription.accountProfile" }}</span><strong>[[ card.protocol ]]</strong><small>[[ card.name ]]</small></div>
                                         <a-tag color="blue">[[ card.scheme ]]</a-tag>
                                     </div>
-                                    <div class="sub-detail-grid">
-                                        <div v-for="field in card.fields" :key="field.label" class="sub-detail-field">
-                                            <span>[[ field.label ]]</span>
-                                            <strong class="ltr-island">[[ field.value ]]</strong>
-                                            <button type="button" @click="copy(field.value)">{{ i18n "copy" }}</button>
+                                    <div class="sub-ready-config">
+                                        <div class="sub-ready-config-head">
+                                            <span>[[ card.protocol ]] configuration</span>
+                                            <a-button size="small" icon="copy" @click="copy(card.link)">{{ i18n "subscription.copyFullLink" }}</a-button>
                                         </div>
+                                        <pre class="sub-config-value ltr-island">[[ card.link ]]</pre>
+                                        <div class="sub-config-hint">Copy this complete configuration and import it into your VPN client.</div>
                                     </div>
-                                    <div class="sub-detail-actions">
-                                        <a-button size="small" icon="copy" @click="copy(card.link)">{{ i18n "subscription.copyFullLink" }}</a-button>
-                                    </div>
+                                    <a-collapse class="sub-detail-more" :bordered="false">
+                                        <a-collapse-panel key="details" header="Connection details">
+                                            <div class="sub-detail-grid">
+                                                <div v-for="field in card.fields" :key="field.label" class="sub-detail-field">
+                                                    <span>[[ field.label ]]</span>
+                                                    <strong class="ltr-island">[[ field.value ]]</strong>
+                                                    <button type="button" @click="copy(field.value)">{{ i18n "copy" }}</button>
+                                                </div>
+                                            </div>
+                                        </a-collapse-panel>
+                                    </a-collapse>
                                 </div>
                             </a-col>
                         </a-row>
