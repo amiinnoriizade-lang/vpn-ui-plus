@@ -366,6 +366,47 @@
         .subscription-page .sub-config-value { font-size:11px; }
     }
 
+
+    /* VPN-UI-PLUS: restrained, readable customer surface (no pastel/RGB overload). */
+    .subscription-page {
+      --vup-ink:#17243a; --vup-muted:#65748b;
+      background:#eef2f6 !important; color:var(--vup-ink) !important;
+      background-attachment:initial !important;
+    }
+    .subscription-page .ant-card.subscription-card {
+      border:1px solid #d9e1eb !important; border-radius:18px !important;
+      background:#fff !important; box-shadow:0 12px 34px rgba(24,39,62,.09) !important;
+      backdrop-filter:none !important;
+    }
+    .subscription-page .ant-card.subscription-card:before { display:none !important; }
+    .subscription-page .ant-card-head { background:#fff !important; border-bottom:1px solid #e6ebf1 !important; }
+    .subscription-page .ant-card-head-title { color:#17243a !important; }
+    .subscription-page .sub-stat-card,
+    .subscription-page .sub-detail-card,
+    .subscription-page .sub-link-card {
+      background:#fff !important; border:1px solid #e0e6ee !important;
+      border-radius:14px !important; box-shadow:0 3px 12px rgba(24,39,62,.045) !important;
+    }
+    .subscription-page .sub-stat-card strong,
+    .subscription-page .sub-detail-field strong,
+    .subscription-page .sub-detail-head strong,
+    .subscription-page .sub-section-heading { color:#1c2b43 !important; }
+    .subscription-page .sub-stat-card span,
+    .subscription-page .sub-detail-field span,
+    .subscription-page .sub-section-heading small { color:#65748b !important; }
+    .subscription-page .sub-detail-field { background:#f6f8fb !important; border:1px solid #e5eaf1 !important; }
+    .subscription-page .sub-detail-field button,
+    .subscription-page .sub-stat-card button { color:#087f8c !important; }
+    .subscription-page .sub-ready-config { background:#f7f9fc !important; border:1px solid #e2e8f0 !important; }
+    .subscription-page .sub-config-value { background:#17243a !important; color:#f3f6fb !important; }
+    .subscription-page .sub-credential-hint { padding:10px 12px; margin:4px 0 12px; border-left:3px solid #0b8793; background:#f1f8f9; color:#3e5962; border-radius:7px; }
+    .subscription-page .qr-box { background:#fff !important; border:1px solid #e0e6ee !important; box-shadow:0 4px 14px rgba(24,39,62,.07) !important; }
+    .subscription-page .qr-bg-sub { box-shadow:none !important; border:1px solid #e1e7ef !important; }
+    .subscription-page .qr-tag { color:#fff !important; background:#087f8c !important; }
+    .subscription-page .ant-descriptions-view,
+    .subscription-page .ant-descriptions-item-label,
+    .subscription-page .ant-descriptions-item-content { background:#fff !important; color:#24344b !important; }
+
 </style>
 {{ template "page/head_end" .}}
 
@@ -481,25 +522,24 @@
                                         <div><span class="sub-protocol-kicker">{{ i18n "subscription.accountProfile" }}</span><strong>[[ card.protocol ]]</strong><small>[[ card.name ]]</small></div>
                                         <a-tag color="blue">[[ card.scheme ]]</a-tag>
                                     </div>
-                                    <div class="sub-ready-config">
+                                    <div v-if="card.importable" class="sub-ready-config">
                                         <div class="sub-ready-config-head">
-                                            <span>[[ card.protocol ]] configuration</span>
+                                            <span>[[ card.protocol ]] import configuration</span>
                                             <a-button size="small" icon="copy" @click="copy(card.link)">{{ i18n "subscription.copyFullLink" }}</a-button>
                                         </div>
                                         <pre class="sub-config-value ltr-island">[[ card.link ]]</pre>
-                                        <div class="sub-config-hint">Copy this complete configuration and import it into your VPN client.</div>
+                                        <div class="sub-config-hint">Import this link into a compatible client.</div>
                                     </div>
-                                    <a-collapse class="sub-detail-more" :bordered="false">
-                                        <a-collapse-panel key="details" header="Connection details">
-                                            <div class="sub-detail-grid">
-                                                <div v-for="field in card.fields" :key="field.label" class="sub-detail-field">
-                                                    <span>[[ field.label ]]</span>
-                                                    <strong class="ltr-island">[[ field.value ]]</strong>
-                                                    <button type="button" @click="copy(field.value)">{{ i18n "copy" }}</button>
-                                                </div>
-                                            </div>
-                                        </a-collapse-panel>
-                                    </a-collapse>
+                                    <div v-else class="sub-config-hint sub-credential-hint">
+                                        These are account credentials. Add them manually in the matching VPN app; this is not a proxy import link.
+                                    </div>
+                                    <div class="sub-detail-grid">
+                                        <div v-for="field in card.fields" :key="field.label" class="sub-detail-field">
+                                            <span>[[ field.label ]]</span>
+                                            <strong class="ltr-island">[[ field.value ]]</strong>
+                                            <button type="button" @click="copy(field.value)">{{ i18n "copy" }}</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </a-col>
                         </a-row>
