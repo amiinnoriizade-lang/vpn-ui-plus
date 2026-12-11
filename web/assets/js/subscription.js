@@ -64,7 +64,7 @@
     try {
       const url = new URL(link);
       const fragment = decodeURIComponent(url.hash.slice(1));
-      const match = fragment.match(/^(L2TP\/IPsec|PPTP|OpenVPN|OpenConnect|SSTP|IKEv2)\\b/i);
+      const match = fragment.match(/^(L2TP\/IPsec|PPTP|OpenVPN|OpenConnect|SSTP|IKEv2)\b/i);
       if (!match) return null;
       const field = (name) => {
         const found = fragment.match(new RegExp('(?:^|\\\\s)' + name + '=([^\\\\s]+)'));
