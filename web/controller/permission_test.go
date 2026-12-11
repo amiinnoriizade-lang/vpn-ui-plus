@@ -45,6 +45,10 @@ func runGuarded(t *testing.T, user *model.User, guard gin.HandlerFunc, ajax bool
 	req := httptest.NewRequest(http.MethodGet, "/guarded", nil)
 	if ajax {
 		req.Header.Set("X-Requested-With", "XMLHttpRequest")
+	} else {
+		// Model an actual browser page navigation; wantsHTML intentionally does
+		// not redirect requests that did not advertise HTML in Accept.
+		req.Header.Set("Accept", "text/html")
 	}
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
