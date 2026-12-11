@@ -97,6 +97,14 @@
         border-color: rgba(0, 0, 0, 0.14);
     }
 
+    .subscription-page .sub-stats-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+    .subscription-page .sub-stat-card { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:7px; padding:14px; border:1px solid rgba(255,255,255,.96); border-radius:17px; background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(226,243,255,.78)); box-shadow:0 9px 22px rgba(91,126,180,.11),inset 0 1px 0 #fff; }
+    .subscription-page .sub-stat-card span { color:#71809e; font-size:11px; font-weight:750; }
+    .subscription-page .sub-stat-card strong { max-width:100%; overflow-wrap:anywhere; color:#2c3b64; font-size:15px; font-weight:850; }
+    .subscription-page .sub-stat-card button { padding:0; border:0; background:transparent; color:#8b55d8; font-size:11px; font-weight:800; cursor:pointer; }
+    .subscription-page .sub-stat-card-id { grid-column:1/-1; background:linear-gradient(110deg,rgba(255,255,255,.97),rgba(255,226,243,.88)); }
+    @media(max-width:575px) { .subscription-page .sub-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .subscription-page .sub-stat-card { padding:11px; } .subscription-page .sub-stat-card strong { font-size:13px; } }
+
     /* Structured connection cards: expose credential VPN details instead of hiding
        them inside a long trojan-compatible subscription URI fragment. */
     .subscription-page .sub-section { margin: 24px 0; }
@@ -341,53 +349,17 @@
                         </a-form-item>
 
                         <a-form-item>
-                            <a-descriptions bordered :column="1" size="small">
-                                <a-descriptions-item label='{{ i18n "subscription.subId" }}'>[[
-                                    app.sId
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.status" }}'>
-                                    <template v-if="isUnlimited">
-                                        <a-tag color="purple">{{ i18n
-                                            "subscription.unlimited" }}</a-tag>
-                                    </template>
-                                    <template v-else>
-                                        <a-tag :color="isActive ? 'green' : 'red'">[[
-                                            isActive ? '{{ i18n
-                                            "subscription.active" }}' : '{{ i18n
-                                            "subscription.inactive" }}'
-                                            ]]</a-tag>
-                                    </template>
-                                </a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.downloaded" }}'>[[
-                                    app.download
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.uploaded" }}'>[[
-                                    app.upload
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "usage" }}'>[[ app.used
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.totalQuota" }}'>[[
-                                    app.total
-                                    ]]</a-descriptions-item>
-                                <a-descriptions-item v-if="app.totalByte > 0" label='{{ i18n "remained" }}'>[[
-                                    app.remained ]]</a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "lastOnline" }}'>
-                                    <template v-if="app.lastOnlineMs > 0">
-                                        [[ IntlUtil.formatDate(app.lastOnlineMs) ]]
-                                    </template>
-                                    <template v-else>
-                                        <span>-</span>
-                                    </template>
-                                </a-descriptions-item>
-                                <a-descriptions-item label='{{ i18n "subscription.expiry" }}'>
-                                    <template v-if="app.expireMs === 0">
-                                        {{ i18n "subscription.noExpiry" }}
-                                    </template>
-                                    <template v-else>
-                                        [[ IntlUtil.formatDate(app.expireMs) ]]
-                                    </template>
-                                </a-descriptions-item>
-                            </a-descriptions>
+                            <div class="sub-stats-grid">
+                                <div class="sub-stat-card sub-stat-card-id"><span>Subscription ID</span><strong class="ltr-island">[[ app.sId ]]</strong><button type="button" @click="copy(app.sId)">Copy ID</button></div>
+                                <div class="sub-stat-card"><span>{{ i18n "subscription.status" }}</span><strong><template v-if="isUnlimited"><a-tag color="purple">{{ i18n "subscription.unlimited" }}</a-tag></template><template v-else><a-tag :color="isActive ? 'green' : 'red'">[[ isActive ? '{{ i18n "subscription.active" }}' : '{{ i18n "subscription.inactive" }}' ]]</a-tag></template></strong></div>
+                                <div class="sub-stat-card"><span>{{ i18n "subscription.downloaded" }}</span><strong>[[ app.download ]]</strong></div>
+                                <div class="sub-stat-card"><span>{{ i18n "subscription.uploaded" }}</span><strong>[[ app.upload ]]</strong></div>
+                                <div class="sub-stat-card"><span>{{ i18n "usage" }}</span><strong>[[ app.used ]]</strong></div>
+                                <div class="sub-stat-card"><span>{{ i18n "subscription.totalQuota" }}</span><strong>[[ app.total ]]</strong></div>
+                                <div v-if="app.totalByte > 0" class="sub-stat-card"><span>{{ i18n "remained" }}</span><strong>[[ app.remained ]]</strong></div>
+                                <div class="sub-stat-card"><span>{{ i18n "lastOnline" }}</span><strong>[[ app.lastOnlineMs > 0 ? IntlUtil.formatDate(app.lastOnlineMs) : '-' ]]</strong></div>
+                                <div class="sub-stat-card"><span>{{ i18n "subscription.expiry" }}</span><strong>[[ app.expireMs === 0 ? '{{ i18n "subscription.noExpiry" }}' : IntlUtil.formatDate(app.expireMs) ]]</strong></div>
+                            </div>
                         </a-form-item>
                     </a-form>
 
