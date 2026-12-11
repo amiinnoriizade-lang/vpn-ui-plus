@@ -236,6 +236,97 @@ body { background:var(--bg); }
   }
   #app.login-app .lgt-spin { animation:none; border-top-color:currentColor; opacity:.45; }
 }
+
+/* ===== VPN-UI-PLUS: sky-blue background + pink RGB glass card ===== */
+body { background:#b9e6ff !important; }
+#app.login-app {
+  color:#48263f;
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(255,255,255,.92),transparent 29%),
+    radial-gradient(ellipse at 88% 82%,rgba(255,190,224,.78),transparent 31%),
+    linear-gradient(135deg,#9bdcff 0%,#dff4ff 48%,#b5e3ff 100%);
+}
+#app.login-app .lgt-ground {
+  background:
+    radial-gradient(circle at 16% 78%,rgba(255,255,255,.62) 0 2px,transparent 3px),
+    radial-gradient(circle at 82% 18%,rgba(255,255,255,.75) 0 3px,transparent 4px),
+    radial-gradient(ellipse at 78% 24%,rgba(255,255,255,.50),transparent 34%),
+    radial-gradient(ellipse at 20% 85%,rgba(255,151,207,.28),transparent 35%);
+}
+#app.login-app .lgt-card {
+  isolation:isolate;
+  overflow:visible;
+  color:#48263f;
+  background:linear-gradient(145deg,rgba(255,235,248,.76),rgba(255,190,224,.52) 48%,rgba(255,226,242,.70));
+  border:1px solid rgba(255,255,255,.82);
+  border-radius:28px;
+  -webkit-backdrop-filter:blur(24px) saturate(1.45);
+  backdrop-filter:blur(24px) saturate(1.45);
+  box-shadow:0 28px 75px rgba(90,112,185,.24),0 12px 30px rgba(228,87,166,.18),inset 0 1px 0 rgba(255,255,255,.92);
+}
+#app.login-app .lgt-card::before {
+  content:""; position:absolute; inset:-2px; border-radius:inherit; padding:2px;
+  background:conic-gradient(from var(--lgt-rgb-angle,0deg),#ff4fc8,#a855f7,#36d9ff,#5dffbd,#ffe66d,#ff70a6,#ff4fc8);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude;
+  pointer-events:none; z-index:3;
+  animation:lgt-rgb-spin 7s linear infinite;
+}
+#app.login-app .lgt-card::after {
+  content:""; position:absolute; inset:-9px; border-radius:34px; z-index:-1;
+  background:conic-gradient(from 0deg,rgba(255,67,191,.52),rgba(116,90,255,.42),rgba(42,210,255,.48),rgba(82,255,186,.38),rgba(255,214,80,.40),rgba(255,67,191,.52));
+  filter:blur(20px); opacity:.58; animation:lgt-rgb-spin 9s linear infinite;
+  pointer-events:none;
+}
+@keyframes lgt-rgb-spin { to { --lgt-rgb-angle:360deg; } }
+@property --lgt-rgb-angle { syntax:"<angle>"; initial-value:0deg; inherits:false; }
+#app.login-app .lgt-brand {
+  color:#c52e91;
+  font-size:clamp(18px,4vw,22px);
+  font-weight:900; letter-spacing:.13em;
+  text-shadow:0 2px 0 rgba(255,255,255,.9),0 5px 18px rgba(218,61,157,.22);
+}
+#app.login-app .lgt-greet, #app.login-app .lgt-title { color:#48263f; }
+#app.login-app .lgt-eyebrow, #app.login-app .lgt-label { color:#87516f; }
+#app.login-app .lgt-control {
+  background:rgba(255,255,255,.57);
+  border:1px solid rgba(255,255,255,.88);
+  border-radius:14px;
+  box-shadow:inset 0 2px 7px rgba(155,91,137,.07),0 5px 14px rgba(119,134,190,.08);
+}
+#app.login-app .lgt-control:focus-within {
+  background:rgba(255,255,255,.82);
+  border-color:#ee69b9;
+  box-shadow:0 0 0 3px rgba(255,105,190,.18),0 8px 22px rgba(216,83,164,.13);
+}
+#app.login-app .lgt-control input { color:#48263f; }
+#app.login-app .lgt-control input::placeholder { color:#b17d9d; }
+#app.login-app .lgt-submit {
+  color:#fff; border:1px solid rgba(255,255,255,.7); border-radius:14px;
+  background:linear-gradient(110deg,#f04cae,#c34be8 52%,#7965f5);
+  box-shadow:0 9px 22px rgba(205,65,166,.30),inset 0 1px 0 rgba(255,255,255,.45);
+}
+#app.login-app .lgt-submit:hover { filter:brightness(1.08); transform:translateY(-1px); }
+#app.login-app .lgt-gear {
+  color:#a83c83; background:rgba(255,255,255,.58);
+  border-color:rgba(255,255,255,.9);
+}
+#app.login-app .lgt-pop {
+  color:#48263f; background:rgba(255,239,249,.94);
+  border-color:rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+}
+#app.login-app .lgt-pop-title, #app.login-app .lgt-pop-group .ant-space-item > span { color:#87516f; }
+#app.login-app .lgt-select { color:#48263f; background:rgba(255,255,255,.8); border-color:#efb4d7; }
+#app.login-app .lgt-hint { color:#986b88; }
+@media (max-width:480px) {
+  #app.login-app .lgt-card { border-radius:23px; padding:22px; }
+  #app.login-app .lgt-card::after { inset:-6px; filter:blur(14px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #app.login-app .lgt-card::before, #app.login-app .lgt-card::after { animation:none; }
+}
+
 </style>
 {{ template "page/head_end" .}}
 
@@ -276,7 +367,7 @@ body { background:var(--bg); }
       <div class="lgt-card lgt-rise" ref="card">
 
         <div class="lgt-head">
-          <p class="lgt-brand">[VPN-UI]</p>
+          <p class="lgt-brand">VPN-UI-PLUS</p>
           <div class="lgt-pop-wrap">
             <button type="button" class="lgt-gear" ref="gear" @click.stop="settingsOpen = !settingsOpen"
               :aria-expanded="settingsOpen ? 'true' : 'false'" aria-controls="lgt-pop"
