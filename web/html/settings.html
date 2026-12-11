@@ -829,7 +829,6 @@
       // fills a panel holding nothing at all, so it can never move one someone chose.
       async sslAfterRun() {
         await this.loadSslStatus();
-      await this.loadSecurityNodeTokens();
         this.$nextTick(() => this.sslScroll());
         if (this.ssl.failed || this.ssl.op !== 'issue') return;
         // The names have been used. Leaving them in the box invites a second press
