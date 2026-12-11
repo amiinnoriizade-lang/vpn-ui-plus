@@ -58,6 +58,31 @@
     }
   }
 
+  // These protocols are represented as trojan-compatible subscription cards.
+  // Their real protocol and credentials are encoded in the URI fragment by the server.
+  function parseConnectionCard(link, idx) {
+    try {
+      const url = new URL(link);
+      const fragment = decodeURIComponent(url.hash.slice(1));
+      const match = fragment.match(/^(L2TP\/IPsec|PPTP|OpenVPN|OpenConnect|SSTP|IKEv2)\\b/i);
+      if (!match) return null;
+      const field = (name) => {
+        const found = fragment.match(new RegExp('(?:^|\\\\s)' + name + '=([^\\\\s]+)'));
+        return found ? found[1] : '';
+      };
+      return {
+        key: link + ':' + idx,
+        link,
+        protocol: match[1],
+        host: url.hostname || '',
+        port: url.port || '',
+        user: field('user'),
+        password: field('pass'),
+        psk: field('psk'),
+      };
+    } catch (e) { return null; }
+  }
+
   // Try to extract a human label (email/ps) from different link types
   function linkName(link, idx) {
     try {
@@ -141,6 +166,14 @@
       if (this._onResize) window.removeEventListener('resize', this._onResize);
     },
     computed: {
+      connectionCards() {
+        return this.links.map((link, idx) => parseConnectionCard(link, idx)).filter(Boolean);
+      },
+      regularLinks() {
+        const connectionKeys = new Set(this.connectionCards.map(card => card.link));
+        return this.links.map((link, idx) => ({ key: link + ':' + idx, link, name: linkName(link, idx), scheme: (link.split('://')[0] || '').toUpperCase() }))
+          .filter(item => !connectionKeys.has(item.link));
+      },
       isMobile() {
         return this.viewportWidth < 576;
       },
