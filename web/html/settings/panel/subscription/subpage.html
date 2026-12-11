@@ -350,7 +350,7 @@
 
                         <a-form-item>
                             <div class="sub-stats-grid">
-                                <div class="sub-stat-card sub-stat-card-id"><span>Subscription ID</span><strong class="ltr-island">[[ app.sId ]]</strong><button type="button" @click="copy(app.sId)">Copy ID</button></div>
+                                <div class="sub-stat-card sub-stat-card-id"><span>Subscription ID</span><strong class="ltr-island">[[ app.sId ]]</strong><button type="button" @click="copy(app.sId)">{{ i18n "subscription.copyId" }}</button></div>
                                 <div class="sub-stat-card"><span>{{ i18n "subscription.status" }}</span><strong><template v-if="isUnlimited"><a-tag color="purple">{{ i18n "subscription.unlimited" }}</a-tag></template><template v-else><a-tag :color="isActive ? 'green' : 'red'">[[ isActive ? '{{ i18n "subscription.active" }}' : '{{ i18n "subscription.inactive" }}' ]]</a-tag></template></strong></div>
                                 <div class="sub-stat-card"><span>{{ i18n "subscription.downloaded" }}</span><strong>[[ app.download ]]</strong></div>
                                 <div class="sub-stat-card"><span>{{ i18n "subscription.uploaded" }}</span><strong>[[ app.upload ]]</strong></div>
@@ -366,24 +366,24 @@
                     <section v-if="connectionCards.length" class="sub-section sub-connection-section">
                         <div class="sub-section-heading">
                             <span class="sub-section-icon"><a-icon type="safety-certificate"></a-icon></span>
-                            <div><strong>All account connection details</strong><small>Each account is shown separately with the fields available for its protocol</small></div>
+                            <div><strong>{{ i18n "subscription.connectionDetails" }}</strong><small>{{ i18n "subscription.connectionDetailsHelp" }}</small></div>
                         </div>
                         <a-row :gutter="[12,12]">
                             <a-col v-for="card in connectionCards" :key="card.key" :xs="24" :md="12">
                                 <div class="sub-detail-card">
                                     <div class="sub-detail-head">
-                                        <div><span class="sub-protocol-kicker">ACCOUNT PROFILE</span><strong>[[ card.protocol ]]</strong><small>[[ card.name ]]</small></div>
+                                        <div><span class="sub-protocol-kicker">{{ i18n "subscription.accountProfile" }}</span><strong>[[ card.protocol ]]</strong><small>[[ card.name ]]</small></div>
                                         <a-tag color="blue">[[ card.scheme ]]</a-tag>
                                     </div>
                                     <div class="sub-detail-grid">
                                         <div v-for="field in card.fields" :key="field.label" class="sub-detail-field">
                                             <span>[[ field.label ]]</span>
                                             <strong class="ltr-island">[[ field.value ]]</strong>
-                                            <button type="button" @click="copy(field.value)">Copy</button>
+                                            <button type="button" @click="copy(field.value)">{{ i18n "copy" }}</button>
                                         </div>
                                     </div>
                                     <div class="sub-detail-actions">
-                                        <a-button size="small" icon="copy" @click="copy(card.link)">Copy full connection link</a-button>
+                                        <a-button size="small" icon="copy" @click="copy(card.link)">{{ i18n "subscription.copyFullLink" }}</a-button>
                                     </div>
                                 </div>
                             </a-col>
