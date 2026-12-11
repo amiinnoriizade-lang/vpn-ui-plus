@@ -58,29 +58,133 @@
     }
   }
 
-  // These protocols are represented as trojan-compatible subscription cards.
-  // Their real protocol and credentials are encoded in the URI fragment by the server.
-  function parseConnectionCard(link, idx) {
+  // Decode URL-safe and standard base64 as UTF-8.
+  function decodeB64(value) {
     try {
-      const url = new URL(link);
-      const fragment = decodeURIComponent(url.hash.slice(1));
-      const match = fragment.match(/(L2TP\/IPsec|PPTP|OpenVPN|OpenConnect|SSTP|IKEv2)\b/i);
-      if (!match) return null;
-      const field = (name) => {
-        const found = fragment.match(new RegExp('(?:^|\\\\s)' + name + '=([^\\\\s]+)'));
-        return found ? found[1] : '';
+      let raw = value.replace(/-/g, '+').replace(/_/g, '/');
+      while (raw.length % 4) raw += '=';
+      const binary = atob(raw);
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    } catch (e) { return ''; }
+  }
+
+  function safeDecode(value) {
+    try { return decodeURIComponent(value || ''); } catch (e) { return value || ''; }
+  }
+
+  // Every subscription entry becomes a readable protocol card. Credentials and
+  // endpoint fields are extracted from the actual generated URI; absent values
+  // are omitted rather than fabricated.
+  function parseConnectionCard(link, idx) {
+    const card = { key: link + ':' + idx, link, protocol: 'Connection', host: '', port: '', fields: [] };
+    const add = (label, value) => {
+      if (value !== undefined && value !== null && String(value).trim() !== '') {
+        card.fields.push({ label, value: String(value) });
+      }
+    };
+    const addQuery = (params, key, label) => add(label, params.get(key));
+    try {
+      const scheme = (link.split('://')[0] || '').toLowerCase();
+      card.scheme = scheme.toUpperCase();
+      const hashAt = link.indexOf('#');
+      const remark = hashAt >= 0 ? safeDecode(link.slice(hashAt + 1)) : '';
+      const vpnMatch = remark.match(/(L2TP\/IPsec|OpenVPN|OpenConnect|SSTP|IKEv2|PPTP)\b/i);
+      const vpnField = name => {
+        const match = remark.match(new RegExp('(?:^|\\s)' + name + '=([^\\s]+)'));
+        return match ? match[1] : '';
       };
-      return {
-        key: link + ':' + idx,
-        link,
-        protocol: match[1],
-        host: url.hostname || '',
-        port: url.port || '',
-        user: field('user'),
-        password: field('pass'),
-        psk: field('psk'),
-      };
-    } catch (e) { return null; }
+
+      if (scheme === 'vmess') {
+        const cfg = JSON.parse(decodeB64(link.slice(8).split('#')[0]));
+        card.protocol = 'VMess';
+        card.host = cfg.add || '';
+        card.port = cfg.port || '';
+        add('UUID', cfg.id); add('Alter ID', cfg.aid); add('Encryption', cfg.scy || 'auto');
+        add('Transport', cfg.net || 'tcp'); add('TLS', cfg.tls || 'none');
+        add('SNI / Host', cfg.sni || cfg.host); add('Path', cfg.path);
+        add('Header type', cfg.type);
+      } else if (scheme === 'ssh') {
+        const raw = decodeB64(link.slice(6).split('#')[0]);
+        const at = raw.lastIndexOf('@');
+        const auth = at >= 0 ? raw.slice(0, at) : '';
+        const endpoint = at >= 0 ? raw.slice(at + 1) : raw;
+        const sep = auth.indexOf(':');
+        const hostPort = endpoint.match(/^\[?([^\]]+)\]?(?::(\d+))?$/);
+        card.protocol = 'SSH';
+        if (hostPort) { card.host = hostPort[1]; card.port = hostPort[2] || ''; }
+        add('Username', sep >= 0 ? auth.slice(0, sep) : auth);
+        add('Password', sep >= 0 ? auth.slice(sep + 1) : '');
+      } else if (scheme === 'tg') {
+        const params = new URL('https://local/' + link.slice(link.indexOf('?') + 1)).searchParams;
+        card.protocol = 'MTProto';
+        card.host = params.get('server') || '';
+        card.port = params.get('port') || '';
+        add('Proxy secret', params.get('secret'));
+      } else {
+        const url = new URL(link);
+        const params = url.searchParams;
+        card.host = url.hostname || '';
+        card.port = url.port || '';
+        const user = safeDecode(url.username);
+        const pass = safeDecode(url.password);
+        const customVpn = vpnMatch && ['trojan'].includes(scheme);
+
+        if (customVpn) {
+          card.protocol = vpnMatch[1];
+          add('Username', vpnField('user'));
+          add('Password', vpnField('pass') || pass || user);
+          add('IPsec PSK', vpnField('psk'));
+        } else {
+          const names = {
+            vless: 'VLESS', trojan: 'Trojan', ss: 'Shadowsocks',
+            hysteria: 'Hysteria', hysteria2: 'Hysteria2', hy2: 'Hysteria2',
+            tuic: 'TUIC', anytls: 'AnyTLS', naive: 'NaiveProxy',
+            wireguard: 'WireGuard'
+          };
+          card.protocol = names[scheme] || (scheme ? scheme.toUpperCase() : 'Connection');
+          if (scheme === 'ss') {
+            let auth = user;
+            if (!auth && !url.hostname) auth = decodeB64(link.slice(5).split('#')[0]);
+            if (auth.includes(':')) {
+              const split = auth.indexOf(':');
+              add('Method', auth.slice(0, split));
+              add('Password', auth.slice(split + 1));
+            } else add('Credentials', decodeB64(auth) || auth);
+          } else if (scheme === 'wireguard') {
+            add('Private key', user);
+            addQuery(params, 'publickey', 'Server public key');
+            addQuery(params, 'presharedkey', 'Pre-shared key');
+            addQuery(params, 'address', 'Client address');
+            addQuery(params, 'mtu', 'MTU');
+          } else {
+            add(scheme === 'vless' ? 'UUID' : 'Username / ID', user);
+            add('Password / Secret', pass);
+          }
+          addQuery(params, 'type', 'Transport');
+          addQuery(params, 'security', 'Security');
+          addQuery(params, 'encryption', 'Encryption');
+          addQuery(params, 'flow', 'Flow');
+          addQuery(params, 'sni', 'SNI');
+          addQuery(params, 'fp', 'Fingerprint');
+          addQuery(params, 'path', 'Path');
+          addQuery(params, 'host', 'Host header');
+          addQuery(params, 'serviceName', 'Service name');
+          addQuery(params, 'obfs', 'Obfuscation');
+          addQuery(params, 'obfs-password', 'Obfuscation password');
+        }
+      }
+      add('Server', card.host);
+      add('Port', card.port);
+      if (remark && !vpnMatch) add('Profile / Account', remark);
+      card.name = remark || card.protocol;
+      return card;
+    } catch (e) {
+      card.protocol = 'Connection profile';
+      card.name = 'Connection ' + (idx + 1);
+      add('Subscription link', link);
+      return card;
+    }
   }
 
   // Try to extract a human label (email/ps) from different link types
@@ -167,12 +271,7 @@
     },
     computed: {
       connectionCards() {
-        return this.links.map((link, idx) => parseConnectionCard(link, idx)).filter(Boolean);
-      },
-      regularLinks() {
-        const connectionKeys = new Set(this.connectionCards.map(card => card.link));
-        return this.links.map((link, idx) => ({ key: link + ':' + idx, link, name: linkName(link, idx), scheme: (link.split('://')[0] || '').toUpperCase() }))
-          .filter(item => !connectionKeys.has(item.link));
+        return this.links.map((link, idx) => parseConnectionCard(link, idx));
       },
       isMobile() {
         return this.viewportWidth < 576;
