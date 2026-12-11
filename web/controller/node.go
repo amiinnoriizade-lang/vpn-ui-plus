@@ -157,6 +157,12 @@ func (a *NodeController) revoke(c *gin.Context) {
 }
 
 func (a *NodeController) heartbeat(c *gin.Context) {
+	// Bearer credentials must never traverse a clear-text connection. Reverse
+	// proxies must overwrite X-Forwarded-Proto with the externally negotiated scheme.
+	if c.Request.TLS == nil && !strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https") {
+		c.AbortWithStatus(http.StatusUpgradeRequired)
+		return
+	}
 	header := strings.TrimSpace(c.GetHeader("Authorization"))
 	if !strings.HasPrefix(header, "Bearer ") {
 		c.AbortWithStatus(http.StatusUnauthorized)
