@@ -69,7 +69,7 @@
 ## تثبيت اللوحة
 
 ```bash
-curl -Ls https://raw.githubusercontent.com/Sir-MmD/vpn-ui/refs/heads/main/deploy.sh | sudo bash
+curl -Ls https://raw.githubusercontent.com/amiinnoriizade-lang/vpn-ui-plus/main/deploy.sh | sudo bash
 ```
 
 ## إزالة اللوحة
