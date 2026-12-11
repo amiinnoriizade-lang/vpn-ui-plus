@@ -128,13 +128,17 @@
         card.port = url.port || '';
         const user = safeDecode(url.username);
         const pass = safeDecode(url.password);
-        const customVpn = vpnMatch && ['trojan'].includes(scheme);
+        const credentialVpn = ['l2tp', 'pptp', 'openvpn', 'openconnect', 'sstp', 'ikev2'].includes(scheme);
+        const customVpn = (vpnMatch && scheme === 'trojan') || credentialVpn;
 
         if (customVpn) {
-          card.protocol = vpnMatch[1];
-          add('Username', vpnField('user') || user);
-          add('Password', vpnField('pass') || pass || user);
-          add('IPsec PSK', vpnField('psk'));
+          const protocolNames = { l2tp: 'L2TP', pptp: 'PPTP', openvpn: 'OpenVPN', openconnect: 'OpenConnect', sstp: 'SSTP', ikev2: 'IKEv2' };
+          card.protocol = (vpnMatch && vpnMatch[1]) || protocolNames[scheme] || 'VPN';
+          add('Username', vpnField('user') || user || params.get('username'));
+          add('Password', vpnField('pass') || pass || params.get('password'));
+          add('IPsec PSK', vpnField('psk') || params.get('psk') || params.get('secret'));
+          add('Authentication', params.get('auth'));
+          add('Certificate', params.get('cert'));
         } else {
           const names = {
             vless: 'VLESS', trojan: 'Trojan', ss: 'Shadowsocks',
