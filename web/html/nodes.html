@@ -70,71 +70,81 @@
     </a-card>
   </a-col>
 </a-row>
-{{template "page/shell_end" .}}
+{{template "page/shell_end" . }}
+
+{{template "page/body_scripts" .}}
+{{template "component/aSidebar" .}}
+{{template "component/aThemeSwitch" .}}
+
 <script>
-(function () {
-  const base = '{{ .base_path }}';
-  new Vue({
+  const app = new Vue({
     delimiters: ['[[', ']]'],
+    mixins: [MediaQueryMixin],
     el: '#app',
     data: {
-      nodes: [], loading: false, creating: false, issuedToken: '',
+      themeSwitcher,
+      pageTitle: '{{ i18n "pages.nodes.title" }}',
+      pageClass: 'nodes-page',
+      nodes: [],
+      loading: false,
+      creating: false,
+      issuedToken: '',
       form: { name: '', address: '', apiPort: 8443 },
       onlineLabel: '{{ i18n "online" }}',
       offlineLabel: '{{ i18n "offline" }}'
     },
-    mounted() { this.loadNodes(); },
     methods: {
       async loadNodes() {
         this.loading = true;
         try {
-          const res = await axios.get(base + 'panel/api/nodes/list');
-          if (res.data && res.data.success) this.nodes = res.data.obj || [];
-          else this.$message.error((res.data && res.data.msg) || '{{ i18n "somethingWentWrong" }}');
-        } catch (e) { this.$message.error('{{ i18n "somethingWentWrong" }}'); }
-        finally { this.loading = false; }
+          const msg = await HttpUtil.get('/panel/api/nodes/list');
+          if (msg && msg.success) this.nodes = msg.obj || [];
+          else this.$message.error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
+        } catch (e) {
+          this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}');
+        } finally { this.loading = false; }
       },
       async createNode() {
         this.creating = true;
         try {
-          const res = await axios.post(base + 'panel/api/nodes/create', this.form);
-          if (!res.data || !res.data.success) throw new Error((res.data && res.data.msg) || '{{ i18n "somethingWentWrong" }}');
-          this.issuedToken = res.data.obj.token;
+          const msg = await HttpUtil.post('/panel/api/nodes/create', this.form);
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
+          this.issuedToken = msg.obj.token;
           this.form = { name: '', address: '', apiPort: 8443 };
           this.$message.success('{{ i18n "pages.nodes.created" }}');
           await this.loadNodes();
-        } catch (e) { this.$message.error(e.message || '{{ i18n "somethingWentWrong" }}'); }
+        } catch (e) { this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}'); }
         finally { this.creating = false; }
       },
       async rotateToken(node) {
         try {
-          const res = await axios.post(base + 'panel/api/nodes/rotate/' + node.id);
-          if (!res.data || !res.data.success) throw new Error((res.data && res.data.msg) || '{{ i18n "somethingWentWrong" }}');
-          this.issuedToken = res.data.obj.token;
+          const msg = await HttpUtil.post('/panel/api/nodes/rotate/' + node.id);
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
+          this.issuedToken = msg.obj.token;
           this.$message.success('{{ i18n "pages.nodes.rotated" }}');
           await this.loadNodes();
-        } catch (e) { this.$message.error(e.message || '{{ i18n "somethingWentWrong" }}'); }
+        } catch (e) { this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}'); }
       },
       async revokeNode(node) {
         try {
-          const res = await axios.post(base + 'panel/api/nodes/revoke/' + node.id);
-          if (!res.data || !res.data.success) throw new Error((res.data && res.data.msg) || '{{ i18n "somethingWentWrong" }}');
-          if (this.issuedToken) this.issuedToken = '';
+          const msg = await HttpUtil.post('/panel/api/nodes/revoke/' + node.id);
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
+          this.issuedToken = '';
           this.$message.success('{{ i18n "pages.nodes.revoked" }}');
           await this.loadNodes();
-        } catch (e) { this.$message.error(e.message || '{{ i18n "somethingWentWrong" }}'); }
+        } catch (e) { this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}'); }
       },
       copyToken() {
+        if (!this.issuedToken) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(this.issuedToken).then(() => this.$message.success('{{ i18n "copied" }}'));
+          navigator.clipboard.writeText(this.issuedToken)
+            .then(() => this.$message.success('{{ i18n "copied" }}'))
+            .catch(() => this.$message.warning('{{ i18n "pages.nodes.copyHttpsOnly" }}'));
         } else this.$message.warning('{{ i18n "pages.nodes.copyHttpsOnly" }}');
       },
-      formatTime(value) {
-        return value ? new Date(value * 1000).toLocaleString() : '—';
-      }
-    }
+      formatTime(value) { return value ? new Date(value * 1000).toLocaleString() : '—'; }
+    },
+    mounted() { this.loadNodes(); }
   });
-})();
 </script>
-{{template "page/body_scripts" .}}
 {{ template "page/body_end" .}}
