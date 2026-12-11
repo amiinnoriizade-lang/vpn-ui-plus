@@ -200,7 +200,7 @@ flowchart TB
 ## Compilación desde el código fuente
 
 ```bash
-git clone https://github.com/Sir-MmD/vpn-ui.git && cd vpn-ui
+git clone https://github.com/amiinnoriizade-lang/vpn-ui-plus.git && cd vpn-ui-plus
 ./build.sh
 ```
 
