@@ -31,6 +31,21 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
+      # The current repository snapshot contains empty placeholder directories
+      # instead of gitlinks/.gitmodules. Restore the two required upstream trees
+      # explicitly so the release build never reaches build.sh with empty folders.
+      - name: Restore required upstream source trees
+        run: |
+          set -euxo pipefail
+          rm -rf third_party/Xray-core third_party/telemt
+          mkdir -p third_party
+          git clone --depth 1 --branch main https://github.com/Sir-MmD/Xray-core.git third_party/Xray-core
+          git clone --depth 1 --branch main https://github.com/Sir-MmD/telemt.git third_party/telemt
+          test -d third_party/Xray-core/.git
+          test -d third_party/telemt/.git
+          test -n "$(git -C third_party/Xray-core rev-parse HEAD)"
+          test -n "$(git -C third_party/telemt rev-parse HEAD)"
+
       - name: Install Go
         uses: actions/setup-go@v6
         with:
