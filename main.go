@@ -31,6 +31,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/corebundle"
 	"github.com/mhsanaei/3x-ui/v2/database"
 	"github.com/mhsanaei/3x-ui/v2/logger"
+	"github.com/mhsanaei/3x-ui/v2/nodeagent"
 	"github.com/mhsanaei/3x-ui/v2/sub"
 	"github.com/mhsanaei/3x-ui/v2/util/crypto"
 	"github.com/mhsanaei/3x-ui/v2/util/random"
@@ -2833,6 +2834,15 @@ func main() {
 	// permission error deeper in.
 	if !isInfoArg(os.Args[1]) {
 		requireRoot()
+	}
+
+	// The managed-node agent is a separate, explicitly enabled service mode.
+	if os.Args[1] == "node-agent" {
+		if err := nodeagent.Run(); err != nil {
+			fmt.Fprintln(os.Stderr, "node-agent:", err)
+			os.Exit(1)
+		}
+		return
 	}
 
 	// Standalone maintenance switches. They can be combined in any order, e.g.
