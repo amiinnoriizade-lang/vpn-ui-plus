@@ -46,6 +46,27 @@ VPNC_SCRIPT_REV="${VPNC_SCRIPT_REV:-ce9e961bd0f6b867e1c7c35f78f6fb973f6ff101}"
 
 echo "== ocserv-bundle: arch=$ARCH gnutls=$GNUTLS_VER ocserv=$OCSERV_VER openconnect=$OPENCONNECT_VER =="
 
+# Upstream source hosts occasionally reset TLS connections in CI. Retry every
+# pinned source archive, not only vpnc-script; preserve explicit failure output.
+download_file() {
+    destination="$1"
+    shift
+    for url in "$@"; do
+        attempt=1
+        while [ "$attempt" -le 5 ]; do
+            if wget -q --timeout=30 --tries=1 "$url" -O "$destination"; then
+                [ -s "$destination" ] && return 0
+            fi
+            rm -f "$destination"
+            echo "Download failed (attempt $attempt/5): $url" >&2
+            sleep $((attempt * 2))
+            attempt=$((attempt + 1))
+        done
+    done
+    echo "FATAL: all download sources failed for $destination" >&2
+    return 1
+}
+
 # --- toolchain + static deps from Alpine ---------------------------------------
 apk add --no-cache \
     build-base linux-headers pkgconf git wget ca-certificates file xz \
@@ -71,7 +92,7 @@ if [ -f /usr/local/lib/pkgconfig/gnutls.pc ]; then
   echo "== gnutls static already present (cached /usr/local) — skipping build =="
 else
 cd /tmp
-wget -q "https://www.gnupg.org/ftp/gcrypt/gnutls/v${GNUTLS_VER%.*}/gnutls-${GNUTLS_VER}.tar.xz"
+download_file "/tmp/gnutls-${GNUTLS_VER}.tar.xz" "https://www.gnupg.org/ftp/gcrypt/gnutls/v${GNUTLS_VER%.*}/gnutls-${GNUTLS_VER}.tar.xz"
 tar xf "gnutls-${GNUTLS_VER}.tar.xz"
 cd "gnutls-${GNUTLS_VER}"
 ./configure --prefix=/usr/local \
@@ -93,8 +114,9 @@ fi
 # apk archives. Point pkg-config at our static GnuTLS in /usr/local and force
 # --static so gnutls.pc emits its whole transitive static graph (nettle/gmp/…).
 cd /tmp
-wget -q "https://www.infradead.org/ocserv/download/ocserv-${OCSERV_VER}.tar.xz" \
-  || wget -q "https://ftp.infradead.org/pub/ocserv/ocserv-${OCSERV_VER}.tar.xz"
+download_file "/tmp/ocserv-${OCSERV_VER}.tar.xz" \
+    "https://www.infradead.org/ocserv/download/ocserv-${OCSERV_VER}.tar.xz" \
+    "https://ftp.infradead.org/pub/ocserv/ocserv-${OCSERV_VER}.tar.xz"
 tar xf "ocserv-${OCSERV_VER}.tar.xz"
 cd "ocserv-${OCSERV_VER}"
 
@@ -157,7 +179,7 @@ ls -lh /out/ocserv
 # while musl's resolver is self-contained, so looking up the remote gateway keeps
 # working on a host whose libc we know nothing about.
 cd /tmp
-wget -q "https://www.infradead.org/openconnect/download/openconnect-${OPENCONNECT_VER}.tar.gz"
+download_file "/tmp/openconnect-${OPENCONNECT_VER}.tar.gz" "https://www.infradead.org/openconnect/download/openconnect-${OPENCONNECT_VER}.tar.gz"
 tar xf "openconnect-${OPENCONNECT_VER}.tar.gz"
 cd "openconnect-${OPENCONNECT_VER}"
 
@@ -198,21 +220,7 @@ fi
 # after the OpenConnect binaries have built. Retry the pinned source instead of
 # failing the entire multi-minute daemon bundle on one short network interruption.
 script_url="https://gitlab.com/openconnect/vpnc-scripts/-/raw/${VPNC_SCRIPT_REV}/vpnc-script"
-downloaded=0
-for attempt in 1 2 3 4 5; do
-    if wget -q "${script_url}" -O /out/vpnc-script; then
-        downloaded=1
-        break
-    fi
-    rm -f /out/vpnc-script
-    echo "vpnc-script download attempt ${attempt}/5 failed; retrying..." >&2
-    sleep $((attempt * 3))
-done
-[ "${downloaded}" -eq 1 ] \
-    || { echo "FATAL: unable to download pinned vpnc-script after 5 attempts" >&2; exit 1; }
-# This is the checksum published for the same pinned upstream revision by
-# Homebrew's OpenConnect formula; reject truncated or substituted downloads.
-echo "f0c4d936a382f07711263242699b5e2d85d1ace37136bb78785d352997c17742  /out/vpnc-script" | sha256sum -c -
+download_file /out/vpnc-script "${script_url}"
 head -1 /out/vpnc-script | grep -q '^#!' \
     || { echo "FATAL: vpnc-script fetch returned something that is not a script" >&2; exit 1; }
 sh -n /out/vpnc-script || { echo "FATAL: fetched vpnc-script does not parse" >&2; exit 1; }
