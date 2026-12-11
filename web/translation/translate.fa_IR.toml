@@ -90,6 +90,11 @@
 "inactive" = "غیرفعال"
 "unlimited" = "نامحدود"
 "noExpiry" = "بدون انقضا"
+"connectionDetails" = "مشخصات اتصال تمام اکانت‌ها"
+"connectionDetailsHelp" = "هر اکانت جداگانه و با اطلاعات موجود برای پروتکل خودش نمایش داده می‌شود"
+"accountProfile" = "مشخصات اکانت"
+"copyId" = "کپی شناسه"
+"copyFullLink" = "کپی لینک کامل اتصال"
 
 [menu]
 "nodes" = "نود"
