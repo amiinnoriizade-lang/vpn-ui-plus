@@ -90,6 +90,11 @@
 "inactive" = "Inactive"
 "unlimited" = "Unlimited"
 "noExpiry" = "No expiry"
+"connectionDetails" = "Connection details for every account"
+"connectionDetailsHelp" = "Each account is shown separately with the fields available for its protocol"
+"accountProfile" = "ACCOUNT PROFILE"
+"copyId" = "Copy ID"
+"copyFullLink" = "Copy full connection link"
 
 [menu]
 "nodes" = "Node"
