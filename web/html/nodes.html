@@ -1,0 +1,140 @@
+{{ template "page/head_start" .}}
+{{ template "page/head_end" .}}
+{{ template "page/body_start" .}}
+{{template "page/shell_start" . }}
+<div class="bo-page-head">
+  <div>
+    <h1>{{ i18n "pages.nodes.title" }}</h1>
+    <p>{{ i18n "pages.nodes.intro" }}</p>
+  </div>
+  <a-button icon="reload" @click="loadNodes" :loading="loading">{{ i18n "pages.nodes.refresh" }}</a-button>
+</div>
+
+<a-alert v-if="issuedToken" type="warning" show-icon closable
+  message="{{ i18n "pages.nodes.tokenOnce" }}" style="margin-bottom:16px">
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <code style="overflow-wrap:anywhere">[[ issuedToken ]]</code>
+    <a-button size="small" icon="copy" @click="copyToken">{{ i18n "copy" }}</a-button>
+  </div>
+</a-alert>
+
+<a-row :gutter="[16,16]">
+  <a-col :xs="24" :lg="9">
+    <a-card title="{{ i18n "pages.nodes.add" }}" :bordered="false">
+      <a-form layout="vertical">
+        <a-form-item label="{{ i18n "pages.nodes.name" }}">
+          <a-input v-model="form.name" maxlength="120" />
+        </a-form-item>
+        <a-form-item label="{{ i18n "pages.nodes.address" }}">
+          <a-input v-model="form.address" placeholder="node.example.com" />
+        </a-form-item>
+        <a-form-item label="{{ i18n "pages.nodes.apiPort" }}">
+          <a-input-number v-model="form.apiPort" :min="1" :max="65535" style="width:100%" />
+        </a-form-item>
+        <a-button type="primary" block :loading="creating" :disabled="!form.name || !form.address" @click="createNode">
+          {{ i18n "pages.nodes.create" }}
+        </a-button>
+      </a-form>
+      <a-alert type="info" show-icon style="margin-top:14px"
+        message="{{ i18n "pages.nodes.securityNote" }}" />
+    </a-card>
+  </a-col>
+  <a-col :xs="24" :lg="15">
+    <a-card title="{{ i18n "pages.nodes.registered" }}" :bordered="false">
+      <a-empty v-if="!loading && nodes.length===0" description="{{ i18n "pages.nodes.empty" }}" />
+      <a-list v-else :data-source="nodes" :loading="loading" item-layout="horizontal">
+        <a-list-item slot="renderItem" slot-scope="node">
+          <a-list-item-meta>
+            <template slot="title">
+              <strong>[[ node.name ]]</strong>
+              <a-tag :color="node.status==='online' ? 'green' : 'default'">
+                [[ node.status==='online' ? onlineLabel : offlineLabel ]]
+              </a-tag>
+              <a-tag v-if="!node.enabled" color="red">{{ i18n "disabled" }}</a-tag>
+            </template>
+            <template slot="description">
+              <div>[[ node.address ]]:[[ node.apiPort ]]</div>
+              <small>[[ node.version || '—' ]] · {{ i18n "pages.nodes.lastHeartbeat" }}: [[ formatTime(node.lastHeartbeat) ]]</small>
+            </template>
+          </a-list-item-meta>
+          <template slot="actions">
+            <a-popconfirm title="{{ i18n "pages.nodes.rotateConfirm" }}" @confirm="rotateToken(node)">
+              <a-button size="small" :disabled="!node.enabled">{{ i18n "pages.nodes.rotate" }}</a-button>
+            </a-popconfirm>
+            <a-popconfirm title="{{ i18n "pages.nodes.revokeConfirm" }}" @confirm="revokeNode(node)">
+              <a-button size="small" type="danger" :disabled="!node.enabled">{{ i18n "pages.nodes.revoke" }}</a-button>
+            </a-popconfirm>
+          </template>
+        </a-list-item>
+      </a-list>
+    </a-card>
+  </a-col>
+</a-row>
+{{template "page/shell_end" .}}
+<script>
+(function () {
+  const base = '{{ .base_path }}';
+  new Vue({
+    delimiters: ['[[', ']]'],
+    el: '#app',
+    data: {
+      nodes: [], loading: false, creating: false, issuedToken: '',
+      form: { name: '', address: '', apiPort: 8443 },
+      onlineLabel: '{{ i18n "online" }}',
+      offlineLabel: '{{ i18n "offline" }}'
+    },
+    mounted() { this.loadNodes(); },
+    methods: {
+      async loadNodes() {
+        this.loading = true;
+        try {
+          const res = await axios.get(base + 'panel/api/nodes/list');
+          if (res.data && res.data.success) this.nodes = res.data.obj || [];
+          else this.$message.error((res.data && res.data.msg) || '{{ i18n "somethingWentWrong" }}');
+        } catch (e) { this.$message.error('{{ i18n "somethingWentWrong" }}'); }
+        finally { this.loading = false; }
+      },
+      async createNode() {
+        this.creating = true;
+        try {
+          const res = await axios.post(base + 'panel/api/nodes/create', this.form);
+          if (!res.data || !res.data.success) throw new Error((res.data && res.data.msg) || '{{ i18n "somethingWentWrong" }}');
+          this.issuedToken = res.data.obj.token;
+          this.form = { name: '', address: '', apiPort: 8443 };
+          this.$message.success('{{ i18n "pages.nodes.created" }}');
+          await this.loadNodes();
+        } catch (e) { this.$message.error(e.message || '{{ i18n "somethingWentWrong" }}'); }
+        finally { this.creating = false; }
+      },
+      async rotateToken(node) {
+        try {
+          const res = await axios.post(base + 'panel/api/nodes/rotate/' + node.id);
+          if (!res.data || !res.data.success) throw new Error((res.data && res.data.msg) || '{{ i18n "somethingWentWrong" }}');
+          this.issuedToken = res.data.obj.token;
+          this.$message.success('{{ i18n "pages.nodes.rotated" }}');
+          await this.loadNodes();
+        } catch (e) { this.$message.error(e.message || '{{ i18n "somethingWentWrong" }}'); }
+      },
+      async revokeNode(node) {
+        try {
+          const res = await axios.post(base + 'panel/api/nodes/revoke/' + node.id);
+          if (!res.data || !res.data.success) throw new Error((res.data && res.data.msg) || '{{ i18n "somethingWentWrong" }}');
+          if (this.issuedToken) this.issuedToken = '';
+          this.$message.success('{{ i18n "pages.nodes.revoked" }}');
+          await this.loadNodes();
+        } catch (e) { this.$message.error(e.message || '{{ i18n "somethingWentWrong" }}'); }
+      },
+      copyToken() {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(this.issuedToken).then(() => this.$message.success('{{ i18n "copied" }}'));
+        } else this.$message.warning('{{ i18n "pages.nodes.copyHttpsOnly" }}');
+      },
+      formatTime(value) {
+        return value ? new Date(value * 1000).toLocaleString() : '—';
+      }
+    }
+  });
+})();
+</script>
+{{template "page/body_scripts" .}}
+{{ template "page/body_end" .}}

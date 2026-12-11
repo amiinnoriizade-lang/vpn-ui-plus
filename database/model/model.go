@@ -3,6 +3,7 @@ package model
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v2/util/json_util"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -387,6 +388,23 @@ type Setting struct {
 	Value string `json:"value" form:"value"`
 }
 
+// Node is a managed VPN-UI execution host. The bearer token is stored only as a
+// SHA-256 digest; the plaintext is returned once by the create/rotate endpoint.
+type Node struct {
+	ID            uint      `json:"id" gorm:"primaryKey;autoIncrement"`
+	Name          string    `json:"name" gorm:"size:120;not null"`
+	Address       string    `json:"address" gorm:"size:255;not null"`
+	APIPort       uint16    `json:"apiPort" gorm:"not null;default:8443"`
+	TokenHash     string    `json:"-" gorm:"size:64;uniqueIndex"`
+	Enabled       bool      `json:"enabled" gorm:"not null;default:true;index"`
+	Status        string    `json:"status" gorm:"size:16;not null;default:offline;index"`
+	LastHeartbeat int64     `json:"lastHeartbeat" gorm:"not null;default:0"`
+	Version       string    `json:"version" gorm:"size:64"`
+	CreatedAt     time.Time `json:"createdAt" gorm:"autoCreateTime"`
+	UpdatedAt     time.Time `json:"updatedAt" gorm:"autoUpdateTime"`
+}
+
+// CustomGeoResource stores an operator-managed geo resource.
 type CustomGeoResource struct {
 	Id            int    `json:"id" gorm:"primaryKey;autoIncrement"`
 	Type          string `json:"type" gorm:"not null;uniqueIndex:idx_custom_geo_type_alias;column:geo_type"`

@@ -1,0 +1,87 @@
+package controller
+
+import (
+	"crypto/tls"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/mhsanaei/3x-ui/v2/database"
+	"github.com/mhsanaei/3x-ui/v2/database/model"
+)
+
+func initNodeControllerTestDB(t *testing.T) {
+	t.Helper()
+	if err := database.InitDB(filepath.Join(t.TempDir(), "nodes.db")); err != nil {
+		t.Fatalf("initialize test database: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := database.CloseDB(); err != nil {
+			t.Errorf("close test database: %v", err)
+		}
+	})
+}
+
+func TestNodeHeartbeatRequiresTLSAndRejectsSpoofedForwardedProto(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	initNodeControllerTestDB(t)
+
+	token := "vupn_" + strings.Repeat("a", 64)
+	node := model.Node{
+		Name:      "test-node",
+		Address:   "node.example.test",
+		APIPort:   8443,
+		TokenHash: tokenDigest(token),
+		Enabled:   true,
+		Status:    "offline",
+	}
+	if err := database.GetDB().Create(&node).Error; err != nil {
+		t.Fatalf("create test node: %v", err)
+	}
+
+	r := gin.New()
+	r.POST("/node-api/v1/heartbeat", (&NodeController{}).heartbeat)
+
+	// A caller-controlled forwarding header must not turn a clear-text request
+	// into an authenticated bearer-token transport.
+	plain := httptest.NewRequest(http.MethodPost, "/node-api/v1/heartbeat", strings.NewReader(`{"version":"test"}`))
+	plain.Header.Set("Authorization", "Bearer "+token)
+	plain.Header.Set("X-Forwarded-Proto", "https")
+	plainResult := httptest.NewRecorder()
+	r.ServeHTTP(plainResult, plain)
+	if plainResult.Code != http.StatusUpgradeRequired {
+		t.Fatalf("spoofed forwarded-proto request status = %d; want %d", plainResult.Code, http.StatusUpgradeRequired)
+	}
+
+	secure := httptest.NewRequest(http.MethodPost, "/node-api/v1/heartbeat", strings.NewReader(`{"version":"test"}`))
+	secure.TLS = &tls.ConnectionState{}
+	secure.Header.Set("Authorization", "Bearer "+token)
+	secureResult := httptest.NewRecorder()
+	r.ServeHTTP(secureResult, secure)
+	if secureResult.Code != http.StatusOK {
+		t.Fatalf("TLS heartbeat status = %d; want %d; body=%s", secureResult.Code, http.StatusOK, secureResult.Body.String())
+	}
+
+	var updated model.Node
+	if err := database.GetDB().First(&updated, node.ID).Error; err != nil {
+		t.Fatalf("reload node: %v", err)
+	}
+	if updated.LastHeartbeat == 0 || updated.Status != "online" || updated.Version != "test" {
+		t.Fatalf("heartbeat was not persisted: %+v", updated)
+	}
+
+	if err := database.GetDB().Model(&model.Node{}).Where("id = ?", node.ID).Update("enabled", false).Error; err != nil {
+		t.Fatalf("disable node: %v", err)
+	}
+	revoked := httptest.NewRequest(http.MethodPost, "/node-api/v1/heartbeat", strings.NewReader(`{"version":"test"}`))
+	revoked.TLS = &tls.ConnectionState{}
+	revoked.Header.Set("Authorization", "Bearer "+token)
+	revokedResult := httptest.NewRecorder()
+	r.ServeHTTP(revokedResult, revoked)
+	if revokedResult.Code != http.StatusUnauthorized {
+		t.Fatalf("disabled node heartbeat status = %d; want %d", revokedResult.Code, http.StatusUnauthorized)
+	}
+}

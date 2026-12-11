@@ -45,6 +45,10 @@ func runGuarded(t *testing.T, user *model.User, guard gin.HandlerFunc, ajax bool
 	req := httptest.NewRequest(http.MethodGet, "/guarded", nil)
 	if ajax {
 		req.Header.Set("X-Requested-With", "XMLHttpRequest")
+	} else {
+		// Model an actual browser page navigation; wantsHTML intentionally does
+		// not redirect requests that did not advertise HTML in Accept.
+		req.Header.Set("Accept", "text/html")
 	}
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
@@ -106,7 +110,9 @@ func TestRequireSuperAdmin(t *testing.T) {
 // A page navigation redirects; an XHR gets a JSON status. Denying a page with a raw
 // 403 would leave the browser on a blank screen.
 func TestDenyShapeMatchesRequestKind(t *testing.T) {
-	limited := &model.User{Id: 2, Enable: true}
+	// Give the caller a valid landing page while withholding inbound access.
+	// Without any page permission the correct response is 403, not a redirect.
+	limited := &model.User{Id: 2, Enable: true, Permissions: model.PermAccessOverview}
 	if got, _ := runGuarded(t, limited, requirePerm(model.PermAccessInbounds), false); got != http.StatusTemporaryRedirect {
 		t.Errorf("page navigation denial = %d; want 307 redirect", got)
 	}

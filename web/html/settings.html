@@ -216,6 +216,8 @@
       user: {},
       serviceState: { available: null, name: 'vpn-ui', installed: false, enabled: false, active: false, unit: '', defaultUnit: '', exePath: '' },
       serviceSaving: false,
+      nodeTokenForm: { name: '', address: '', apiPort: 8443 },
+      nodeTokens: { loading: false, items: [], issued: '' },
       serviceLog: '',
       serviceLogLoading: false,
       serviceLogAuto: false,
@@ -398,6 +400,34 @@
         const groups = head.length + tail.length;
 
         return parts.length === 2 ? groups < 8 : groups === 8;
+      },
+      async loadSecurityNodeTokens() {
+        const msg = await HttpUtil.get('/panel/api/nodes/list');
+        if (msg && msg.success) this.nodeTokens.items = msg.obj || [];
+      },
+      async createSecurityNodeToken() {
+        const name = (this.nodeTokenForm.name || '').trim();
+        const address = (this.nodeTokenForm.address || '').trim();
+        if (!name || !address) return;
+        this.nodeTokens.loading = true;
+        const msg = await HttpUtil.post('/panel/api/nodes/create', { name, address, apiPort: Number(this.nodeTokenForm.apiPort) || 8443 });
+        this.nodeTokens.loading = false;
+        if (msg && msg.success && msg.obj && msg.obj.token) {
+          this.nodeTokens.issued = msg.obj.token;
+          this.nodeTokenForm = { name: '', address: '', apiPort: 8443 };
+          await this.loadSecurityNodeTokens();
+        }
+      },
+      async rotateSecurityNodeToken(record) {
+        const msg = await HttpUtil.post('/panel/api/nodes/rotate/' + record.id);
+        if (msg && msg.success && msg.obj && msg.obj.token) { this.nodeTokens.issued = msg.obj.token; await this.loadSecurityNodeTokens(); }
+      },
+      async revokeSecurityNodeToken(record) {
+        const msg = await HttpUtil.post('/panel/api/nodes/revoke/' + record.id);
+        if (msg && msg.success) await this.loadSecurityNodeTokens();
+      },
+      copySecurityNodeToken() {
+        if (this.nodeTokens.issued && navigator.clipboard) navigator.clipboard.writeText(this.nodeTokens.issued);
       },
       async getAllSetting() {
         const msg = await HttpUtil.post("/panel/setting/all");
@@ -768,6 +798,7 @@
       // fills a panel holding nothing at all, so it can never move one someone chose.
       async sslAfterRun() {
         await this.loadSslStatus();
+      await this.loadSecurityNodeTokens();
         this.$nextTick(() => this.sslScroll());
         if (this.ssl.failed || this.ssl.op !== 'issue') return;
         // The names have been used. Leaving them in the box invites a second press
@@ -1532,6 +1563,7 @@
       this.entryProtocol = window.location.protocol;
       this.entryIsIP = this._isIp(this.entryHost);
       await this.getAllSetting();
+      await this.loadSecurityNodeTokens();
       await this.loadInboundTags();
       await this.loadServiceState();
       await this.loadServiceLog();
