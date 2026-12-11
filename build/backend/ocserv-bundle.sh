@@ -194,7 +194,25 @@ fi
 # decision to this script: without it a session authenticates and carries no
 # traffic. It is a plain POSIX script driving iproute2 (already a host
 # requirement), so it ships as a data file beside the binaries, not compiled in.
-wget -q "https://gitlab.com/openconnect/vpnc-scripts/-/raw/${VPNC_SCRIPT_REV}/vpnc-script" -O /out/vpnc-script
+# GitLab occasionally returns a transient transport failure (wget exit 4) even
+# after the OpenConnect binaries have built. Retry the pinned source instead of
+# failing the entire multi-minute daemon bundle on one short network interruption.
+script_url="https://gitlab.com/openconnect/vpnc-scripts/-/raw/${VPNC_SCRIPT_REV}/vpnc-script"
+downloaded=0
+for attempt in 1 2 3 4 5; do
+    if wget -q "${script_url}" -O /out/vpnc-script; then
+        downloaded=1
+        break
+    fi
+    rm -f /out/vpnc-script
+    echo "vpnc-script download attempt ${attempt}/5 failed; retrying..." >&2
+    sleep $((attempt * 3))
+done
+[ "${downloaded}" -eq 1 ] \
+    || { echo "FATAL: unable to download pinned vpnc-script after 5 attempts" >&2; exit 1; }
+# This is the checksum published for the same pinned upstream revision by
+# Homebrew's OpenConnect formula; reject truncated or substituted downloads.
+echo "f0c4d936a382f07711263242699b5e2d85d1ace37136bb78785d352997c17742  /out/vpnc-script" | sha256sum -c -
 head -1 /out/vpnc-script | grep -q '^#!' \
     || { echo "FATAL: vpnc-script fetch returned something that is not a script" >&2; exit 1; }
 sh -n /out/vpnc-script || { echo "FATAL: fetched vpnc-script does not parse" >&2; exit 1; }
