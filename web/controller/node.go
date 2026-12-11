@@ -6,8 +6,12 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"encoding/json"
+	"fmt"
+	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +39,8 @@ func (a *NodeController) initRouter(root, api *gin.RouterGroup) {
 	admin := api.Group("/nodes")
 	admin.Use(requireSuperAdmin())
 	admin.GET("/list", a.list)
+	admin.GET("/test/:id", a.testConnection)
+	admin.GET("/inbounds/:id", a.remoteInbounds)
 	admin.POST("/create", a.create)
 	admin.POST("/rotate/:id", a.rotate)
 	admin.POST("/revoke/:id", a.revoke)
@@ -154,6 +160,92 @@ func (a *NodeController) revoke(c *gin.Context) {
 		return
 	}
 	jsonMsg(c, "Revoke node", nil)
+}
+
+// remoteRequest makes a verified TLS request to a configured node. The
+// Master sends the stored token digest; the node agent compares it in constant time.
+// Redirects are disabled so a bearer credential is never forwarded to another host.
+func (a *NodeController) remoteRequest(node *model.Node, path string) ([]byte, int, error) {
+	if node == nil || !node.Enabled || node.Address == "" || node.APIPort == 0 {
+		return nil, 0, errors.New("node is disabled or has invalid connection details")
+	}
+	host := net.JoinHostPort(node.Address, strconv.Itoa(int(node.APIPort)))
+	target := url.URL{Scheme: "https", Host: host, Path: path}
+	req, err := http.NewRequest(http.MethodGet, target.String(), nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	req.Header.Set("Authorization", "Bearer "+node.TokenHash)
+	req.Header.Set("Accept", "application/json")
+	client := &http.Client{
+		Timeout: 8 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return nil, resp.StatusCode, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return body, resp.StatusCode, fmt.Errorf("node agent returned HTTP %d", resp.StatusCode)
+	}
+	return body, resp.StatusCode, nil
+}
+
+func (a *NodeController) getEnabledNode(id string) (*model.Node, error) {
+	nodeID, err := strconv.ParseUint(id, 10, 64)
+	if err != nil || nodeID == 0 {
+		return nil, errors.New("invalid node id")
+	}
+	var node model.Node
+	if err := database.GetDB().Where("id = ? AND enabled = ?", nodeID, true).First(&node).Error; err != nil {
+		return nil, errors.New("node not found or disabled")
+	}
+	return &node, nil
+}
+
+func (a *NodeController) testConnection(c *gin.Context) {
+	node, err := a.getEnabledNode(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "Test node connection", err)
+		return
+	}
+	body, _, err := a.remoteRequest(node, "/node-api/v1/health")
+	if err != nil {
+		jsonMsg(c, "Test node connection", err)
+		return
+	}
+	var health map[string]any
+	if err := json.Unmarshal(body, &health); err != nil || health["success"] != true {
+		jsonMsg(c, "Test node connection", errors.New("node agent returned an invalid health response"))
+		return
+	}
+	jsonObj(c, health, nil)
+}
+
+func (a *NodeController) remoteInbounds(c *gin.Context) {
+	node, err := a.getEnabledNode(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, "Read node inbounds", err)
+		return
+	}
+	body, _, err := a.remoteRequest(node, "/node-api/v1/inbounds")
+	if err != nil {
+		jsonMsg(c, "Read node inbounds", err)
+		return
+	}
+	var result map[string]any
+	if err := json.Unmarshal(body, &result); err != nil || result["success"] != true {
+		jsonMsg(c, "Read node inbounds", errors.New("node agent returned an invalid inbound response"))
+		return
+	}
+	jsonObj(c, result["inbounds"], nil)
 }
 
 func (a *NodeController) heartbeat(c *gin.Context) {
