@@ -43,26 +43,40 @@
 
     <a-collapse-panel key="3" header='{{ i18n "pages.settings.security.nodeApiTokens" }}'>
         <a-alert type="info" show-icon message='{{ i18n "pages.settings.security.nodeApiTokensDesc" }}' />
-        <a-row :gutter="[8, 8]" style="margin-top: 12px">
-            <a-col :xs="24" :md="8"><a-input v-model="nodeTokenForm.name" placeholder='{{ i18n "pages.settings.security.nodeName" }}'></a-input></a-col>
-            <a-col :xs="24" :md="8"><a-input v-model="nodeTokenForm.address" placeholder='{{ i18n "pages.settings.security.nodeAddress" }}'></a-input></a-col>
-            <a-col :xs="24" :md="4"><a-input-number v-model="nodeTokenForm.apiPort" :min="1" :max="65535" style="width:100%" placeholder="8443"></a-input-number></a-col>
-            <a-col :xs="24" :md="4"><a-button type="primary" :loading="nodeTokens.loading" @click="createSecurityNodeToken">{{ i18n "pages.settings.security.createNodeToken" }}</a-button></a-col>
-        </a-row>
-        <a-alert v-if="nodeTokens.issued" type="success" show-icon style="margin-top:12px" message='{{ i18n "pages.settings.security.nodeTokenShownOnce" }}'>
-            <template #description><a-input :value="nodeTokens.issued" readonly></a-input><a-button size="small" @click="copySecurityNodeToken">{{ i18n "pages.settings.security.copyToken" }}</a-button></template>
-        </a-alert>
-        <a-table v-if="nodeTokens.items.length" :data-source="nodeTokens.items" :row-key="r => r.id" :pagination="false" size="small" style="margin-top:12px">
-            <a-table-column key="name" data-index="name" title='{{ i18n "pages.settings.security.nodeName" }}'></a-table-column>
-            <a-table-column key="address" data-index="address" title='{{ i18n "pages.settings.security.nodeAddress" }}'></a-table-column>
-            <a-table-column key="status" data-index="status" title='{{ i18n "pages.settings.security.nodeStatus" }}'></a-table-column>
-            <a-table-column key="actions" title='{{ i18n "pages.settings.security.actions" }}'>
-                <template slot-scope="text, record"><a-space>
-                    <a-button size="small" @click="rotateSecurityNodeToken(record)">{{ i18n "pages.settings.security.rotateToken" }}</a-button>
-                    <a-button size="small" type="danger" @click="revokeSecurityNodeToken(record)">{{ i18n "pages.settings.security.revokeToken" }}</a-button>
-                </a-space></template>
-            </a-table-column>
-        </a-table>
+        <div class="node-token-manager" style="display:block!important;margin-top:14px;padding:14px;border:1px solid rgba(120,160,210,.35);border-radius:10px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
+                <label style="display:block"> <span>{{ i18n "pages.settings.security.nodeName" }}</span>
+                    <input class="ant-input" type="text" v-model.trim="nodeTokenForm.name" maxlength="120" placeholder="London Node">
+                </label>
+                <label style="display:block"> <span>{{ i18n "pages.settings.security.nodeAddress" }}</span>
+                    <input class="ant-input" type="text" v-model.trim="nodeTokenForm.address" placeholder="node.example.com">
+                </label>
+                <label style="display:block"> <span>API Port</span>
+                    <input class="ant-input" type="number" v-model.number="nodeTokenForm.apiPort" min="1" max="65535">
+                </label>
+                <button type="button" class="ant-btn ant-btn-primary" :disabled="nodeTokens.loading || !nodeTokenForm.name || !nodeTokenForm.address" @click="createSecurityNodeToken">
+                    <span v-if="nodeTokens.loading">Creating…</span><span v-else>{{ i18n "pages.settings.security.createNodeToken" }}</span>
+                </button>
+            </div>
+            <div v-if="nodeTokens.issued" style="margin-top:14px;padding:12px;border:1px solid #389e0d;border-radius:8px">
+                <strong>{{ i18n "pages.settings.security.nodeTokenShownOnce" }}</strong>
+                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                    <input class="ant-input" style="flex:1;min-width:220px" :value="nodeTokens.issued" readonly>
+                    <button type="button" class="ant-btn" @click="copySecurityNodeToken">{{ i18n "pages.settings.security.copyToken" }}</button>
+                </div>
+            </div>
+            <div style="margin-top:14px">
+                <div v-if="nodeTokens.loading && !nodeTokens.items.length">Loading registered nodes…</div>
+                <div v-else-if="!nodeTokens.items.length" style="padding:18px;text-align:center;opacity:.75">No nodes registered yet. Create a node above to issue its connection token.</div>
+                <div v-for="record in nodeTokens.items" :key="record.id" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin-top:8px;border:1px solid rgba(120,160,210,.25);border-radius:8px">
+                    <div><strong>[[ record.name ]]</strong><div style="font-size:12px;opacity:.75">[[ record.address ]]:[[ record.apiPort ]] · [[ record.status ]]</div></div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <button type="button" class="ant-btn ant-btn-sm" @click="rotateSecurityNodeToken(record)">{{ i18n "pages.settings.security.rotateToken" }}</button>
+                        <button type="button" class="ant-btn ant-btn-sm ant-btn-dangerous" @click="revokeSecurityNodeToken(record)">{{ i18n "pages.settings.security.revokeToken" }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </a-collapse-panel>
 </a-collapse>
 {{end}}
