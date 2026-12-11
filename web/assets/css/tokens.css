@@ -8,7 +8,39 @@
  * Theme selectors match component/aThemeSwitch.html exactly:
  *   light        :root            (default; body also carries class="light")
  *   dark         body.dark        (localStorage 'dark-mode', defaults to true)
- *   ultra-dark   html[data-theme='ultra-dark'] body.dark
+ *   ultra-dark   
+/* ------------------------------------------------------------------ *
+ * VPN-UI-PLUS - Plus theme: bright sky / pink glass
+ * ------------------------------------------------------------------ */
+body.plus {
+  --bg:#eaf5ff;
+  --surface:rgba(255,255,255,.88);
+  --surface-2:rgba(255,235,247,.82);
+  --border:rgba(157,185,232,.48);
+  --border-strong:rgba(255,117,194,.58);
+  --text:#26345b;
+  --text-2:#526486;
+  --text-3:#68799b;
+  --accent:#8b5cf6;
+  --accent-strong:#9870f5;
+  --accent-weak:rgba(255,91,184,.13);
+  --on-accent:#ffffff;
+  --ok:#16856f;
+  --info:#287fc8;
+  --warn:#9a650b;
+  --error:#bd3e61;
+  --off:#68799b;
+  --ok-weak:rgba(22,133,111,.11);
+  --info-weak:rgba(40,127,200,.11);
+  --warn-weak:rgba(154,101,11,.12);
+  --error-weak:rgba(189,62,97,.10);
+  --off-weak:rgba(104,121,155,.12);
+  --shadow-sm:0 4px 12px rgba(92,125,179,.10);
+  --shadow-md:0 16px 38px rgba(92,125,179,.16);
+  color-scheme:light;
+}
+
+html[data-theme='ultra-dark'] body.dark
  *                (localStorage 'isUltraDarkThemeEnabled', independent of the
  *                 dark/light flag, so it is scoped to the dark pairing only)
  *
