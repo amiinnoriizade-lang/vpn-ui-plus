@@ -97,6 +97,35 @@
         border-color: rgba(0, 0, 0, 0.14);
     }
 
+    /* Structured connection cards: expose credential VPN details instead of hiding
+       them inside a long trojan-compatible subscription URI fragment. */
+    .subscription-page .sub-section { margin: 24px 0; }
+    .subscription-page .sub-section-heading { display:flex; align-items:center; gap:12px; margin:0 0 14px; color:#35436b; }
+    .subscription-page .sub-section-heading > div { display:flex; flex-direction:column; gap:3px; }
+    .subscription-page .sub-section-heading strong { font-size:16px; font-weight:850; }
+    .subscription-page .sub-section-heading small { color:#71809e; font-size:12px; }
+    .subscription-page .sub-section-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:13px; color:#8b55d8; background:linear-gradient(135deg,#ffe1f1,#dff4ff); box-shadow:0 5px 14px rgba(130,113,180,.15); }
+    .subscription-page .sub-detail-card,.subscription-page .sub-link-card { height:100%; padding:16px; border:1px solid rgba(255,255,255,.96); border-radius:20px; background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(255,232,246,.78)); box-shadow:0 12px 28px rgba(91,126,180,.13),inset 0 1px 0 #fff; }
+    .subscription-page .sub-detail-head,.subscription-page .sub-link-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
+    .subscription-page .sub-detail-head > div { display:flex; flex-direction:column; gap:3px; }
+    .subscription-page .sub-detail-head strong,.subscription-page .sub-link-head strong { color:#34436b; font-size:16px; font-weight:850; }
+    .subscription-page .sub-protocol-kicker { color:#8b62a9; font-size:10px; font-weight:850; letter-spacing:.12em; }
+    .subscription-page .sub-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .subscription-page .sub-detail-field { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:11px; border:1px solid rgba(166,190,228,.32); border-radius:13px; background:rgba(232,245,255,.72); }
+    .subscription-page .sub-detail-field span { color:#71809e; font-size:11px; font-weight:700; }
+    .subscription-page .sub-detail-field strong { max-width:100%; overflow-wrap:anywhere; color:#27375f; font:700 13px/1.5 var(--font-mono,monospace); }
+    .subscription-page .sub-detail-field button { border:0; padding:2px 0; background:transparent; color:#8b55d8; font-size:11px; font-weight:800; cursor:pointer; }
+    .subscription-page .sub-detail-field-wide { grid-column:1/-1; }
+    .subscription-page .sub-detail-actions { display:flex; justify-content:flex-end; margin-top:12px; }
+    .subscription-page .sub-link-card { margin-bottom:12px; }
+    .subscription-page .sub-link-card .subscription-link-box { margin:0; }
+    @media(max-width:575px) {
+        .subscription-page .sub-detail-card,.subscription-page .sub-link-card { padding:12px; border-radius:16px; }
+        .subscription-page .sub-detail-grid { grid-template-columns:minmax(0,1fr); }
+        .subscription-page .sub-detail-field-wide { grid-column:auto; }
+        .subscription-page .sub-detail-head { align-items:flex-start; }
+    }
+
     /* VPN-UI-PLUS customer subscription: bright sky / pink glass / RGB */
     .subscription-page {
         --vup-ink: #26345b;
@@ -362,20 +391,44 @@
                         </a-form-item>
                     </a-form>
 
-                    <br />
-                    <div v-for="(link, idx) in links" :key="link"
-                        style="position: relative; margin-bottom: 20px; text-align: center;">
-                        <div class="qr-box" style="display: inline-block; width: 100%; max-width: 100%;">
-                            <a-tag color="purple"
-                                style="margin-bottom: -10px; position: relative; z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                                <span>[[ linkName(link, idx) ]]</span>
-                            </a-tag>
-                            <div @click="copy(link)" class="subscription-link-box">
-                                [[ link ]]
-                            </div>
+                    <section v-if="connectionCards.length" class="sub-section sub-connection-section">
+                        <div class="sub-section-heading">
+                            <span class="sub-section-icon"><a-icon type="safety-certificate"></a-icon></span>
+                            <div><strong>VPN connection details</strong><small>Credentials and server settings for each account</small></div>
                         </div>
-                    </div>
-                    <br />
+                        <a-row :gutter="[12,12]">
+                            <a-col v-for="card in connectionCards" :key="card.key" :xs="24" :md="12">
+                                <div class="sub-detail-card">
+                                    <div class="sub-detail-head">
+                                        <div><span class="sub-protocol-kicker">CONNECTION</span><strong>[[ card.protocol ]]</strong></div>
+                                        <a-tag color="green">Ready to configure</a-tag>
+                                    </div>
+                                    <div class="sub-detail-grid">
+                                        <div class="sub-detail-field"><span>Server address</span><strong class="ltr-island">[[ card.host ]]</strong><button type="button" @click="copy(card.host)">Copy</button></div>
+                                        <div class="sub-detail-field"><span>Port</span><strong class="ltr-island">[[ card.port || '—' ]]</strong><button v-if="card.port" type="button" @click="copy(card.port)">Copy</button></div>
+                                        <div class="sub-detail-field"><span>Username</span><strong class="ltr-island">[[ card.user || '—' ]]</strong><button v-if="card.user" type="button" @click="copy(card.user)">Copy</button></div>
+                                        <div class="sub-detail-field"><span>Password</span><strong class="ltr-island">[[ card.password || 'Not provided' ]]</strong><button v-if="card.password" type="button" @click="copy(card.password)">Copy</button></div>
+                                        <div v-if="card.psk" class="sub-detail-field sub-detail-field-wide"><span>IPsec pre-shared key (PSK)</span><strong class="ltr-island">[[ card.psk ]]</strong><button type="button" @click="copy(card.psk)">Copy</button></div>
+                                    </div>
+                                    <div class="sub-detail-actions">
+                                        <a-button size="small" icon="copy" @click="copy(card.link)">Copy connection URI</a-button>
+                                    </div>
+                                </div>
+                            </a-col>
+                        </a-row>
+                    </section>
+
+                    <section v-if="regularLinks.length" class="sub-section">
+                        <div class="sub-section-heading">
+                            <span class="sub-section-icon"><a-icon type="link"></a-icon></span>
+                            <div><strong>Proxy & app links</strong><small>Tap a link to copy it into your client</small></div>
+                        </div>
+                        <div v-for="item in regularLinks" :key="item.key" class="sub-link-card">
+                            <div class="sub-link-head"><strong>[[ item.name ]]</strong><a-tag>[[ item.scheme ]]</a-tag></div>
+                            <div @click="copy(item.link)" class="subscription-link-box">[[ item.link ]]</div>
+                            <div class="sub-detail-actions"><a-button size="small" icon="copy" @click="copy(item.link)">Copy link</a-button></div>
+                        </div>
+                    </section>
 
                     <!-- Config files: OpenVPN, WireGuard/AmneziaWG and GRE cannot be set
                          up from a link, so their profiles are offered as downloads (GRE
