@@ -4,10 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing Git tag to build and attach the binary to (for example v1.0.2)
-        required: true
+        description: Optional existing Git tag to build and attach the binary to
+        required: false
         type: string
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
@@ -27,13 +29,12 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          ref: ${{ github.event.inputs.tag || github.sha }}
           fetch-depth: 0
           submodules: recursive
 
-      # The current repository snapshot contains empty placeholder directories
-      # instead of gitlinks/.gitmodules. Restore the two required upstream trees
-      # explicitly so the release build never reaches build.sh with empty folders.
+      # Restore required upstream trees because this repository snapshot has
+      # placeholder directories rather than populated git submodules.
       - name: Restore required upstream source trees
         run: |
           set -euxo pipefail
@@ -82,11 +83,10 @@ jobs:
           INPUT_TAG: ${{ github.event.inputs.tag }}
         run: |
           set -euo pipefail
-          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          TAG="${INPUT_TAG:-test-${GITHUB_SHA:0:7}}"
           test -n "$TAG"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "VPN-UI-PLUS $TAG" --notes "Self-contained Linux AMD64 build."
+            gh release create "$TAG" --title "VPN-UI-PLUS $TAG" --notes "Test build from main. Self-contained Linux AMD64 binary." --prerelease
           fi
           gh release upload "$TAG" build/out/vpn-ui-amd64 build/out/vpn-ui-amd64.sha256 --clobber
-          gh release edit "$TAG" --prerelease=false
           echo "Published https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/vpn-ui-amd64"
