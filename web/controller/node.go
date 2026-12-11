@@ -157,9 +157,11 @@ func (a *NodeController) revoke(c *gin.Context) {
 }
 
 func (a *NodeController) heartbeat(c *gin.Context) {
-	// Bearer credentials must never traverse a clear-text connection. Reverse
-	// proxies must overwrite X-Forwarded-Proto with the externally negotiated scheme.
-	if c.Request.TLS == nil && !strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https") {
+	// Bearer credentials must never traverse a clear-text connection. Do not trust
+	// X-Forwarded-Proto here: clients can spoof it unless a separately configured,
+	// trusted-proxy boundary validates and overwrites that header. This endpoint
+	// therefore requires TLS on the connection that reaches the panel.
+	if c.Request.TLS == nil {
 		c.AbortWithStatus(http.StatusUpgradeRequired)
 		return
 	}
