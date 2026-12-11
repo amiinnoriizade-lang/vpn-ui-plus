@@ -1606,7 +1606,7 @@
 
 [pages.nodes]
 "title" = "Node management"
-"description" = "Register execution nodes and manage their individual API credentials."
+"intro" = "Register execution nodes and manage their individual API credentials."
 "refresh" = "Refresh"
 "add" = "Add node"
 "name" = "Node name"
