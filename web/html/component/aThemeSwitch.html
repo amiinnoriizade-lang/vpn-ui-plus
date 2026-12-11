@@ -9,25 +9,25 @@
 */}}
 {{define "component/themeSwitchTemplate"}}
 <template>
-  <a-popover placement="rightBottom" trigger="click"
-    :overlay-class-name="themeSwitcher.currentTheme">
+  <a-popover placement="rightBottom" trigger="click" :overlay-class-name="themeSwitcher.currentTheme">
     <template slot="content">
       <div class="bo-theme-menu">
-        <div id="change-theme" class="bo-theme-row" @mousedown="themeSwitcher.animationsOff()">
-          <span>{{ i18n "menu.dark" }}</span>
-          <a-switch size="small" :checked="themeSwitcher.isDarkTheme"
-            @change="themeSwitcher.toggleTheme()"></a-switch>
+        <div id="change-theme" class="bo-theme-choices" @mousedown="themeSwitcher.animationsOff()">
+          <button type="button" class="bo-theme-choice" :class="{ 'is-active': themeSwitcher.currentTheme === 'light' }"
+            :aria-pressed="themeSwitcher.currentTheme === 'light'" @click="themeSwitcher.setTheme('light')"><span>Light</span><span>☀</span></button>
+          <button type="button" class="bo-theme-choice" :class="{ 'is-active': themeSwitcher.currentTheme === 'dark' }"
+            :aria-pressed="themeSwitcher.currentTheme === 'dark'" @click="themeSwitcher.setTheme('dark')"><span>Dark</span><span>☾</span></button>
+          <button type="button" class="bo-theme-choice bo-theme-choice--plus" :class="{ 'is-active': themeSwitcher.currentTheme === 'plus' }"
+            :aria-pressed="themeSwitcher.currentTheme === 'plus'" @click="themeSwitcher.setTheme('plus')"><span>Plus</span><span class="bo-theme-choice-swatch"></span></button>
         </div>
-        <div id="change-theme-ultra" class="bo-theme-row" v-if="themeSwitcher.isDarkTheme"
+        <div id="change-theme-ultra" class="bo-theme-row bo-theme-ultra" v-if="themeSwitcher.isDarkTheme"
           @mousedown="themeSwitcher.animationsOffUltra()">
           <span>{{ i18n "menu.ultraDark" }}</span>
-          <a-checkbox :checked="themeSwitcher.isUltra"
-            @click="themeSwitcher.toggleUltra()"></a-checkbox>
+          <a-checkbox :checked="themeSwitcher.isUltra" @click="themeSwitcher.toggleUltra()"></a-checkbox>
         </div>
       </div>
     </template>
-    <button type="button" class="bo-theme-toggle"
-      title='{{ i18n "menu.theme" }}' aria-label='{{ i18n "menu.theme" }}'>
+    <button type="button" class="bo-theme-toggle" title='{{ i18n "menu.theme" }}' aria-label='{{ i18n "menu.theme" }}'>
       <svg class="bo-icon bo-icon-16 bo-i-sun" aria-hidden="true"><use href="#bo-i-sun"></use></svg>
       <svg class="bo-icon bo-icon-16 bo-i-moon" aria-hidden="true"><use href="#bo-i-moon"></use></svg>
     </button>
@@ -37,69 +37,74 @@
 
 {{define "component/themeSwitchTemplateLogin"}}
 <template>
-  <a-space @mousedown="themeSwitcher.animationsOff()" id="change-theme" direction="vertical" :size="10" :style="{ width: '100%' }">
-    <a-space direction="horizontal" size="small">
-      <a-switch size="small" :default-checked="themeSwitcher.isDarkTheme" @change="themeSwitcher.toggleTheme()"></a-switch>
-      <span>{{ i18n "menu.dark" }}</span>
-    </a-space>
-    <a-space v-if="themeSwitcher.isDarkTheme" direction="horizontal" size="small">
-      <a-checkbox :checked="themeSwitcher.isUltra" @click="themeSwitcher.toggleUltra()"></a-checkbox>
+  <div class="bo-theme-menu">
+    <div id="change-theme" class="bo-theme-choices" @mousedown="themeSwitcher.animationsOff()">
+      <button type="button" class="bo-theme-choice" :class="{ 'is-active': themeSwitcher.currentTheme === 'light' }" @click="themeSwitcher.setTheme('light')"><span>Light</span><span>☀</span></button>
+      <button type="button" class="bo-theme-choice" :class="{ 'is-active': themeSwitcher.currentTheme === 'dark' }" @click="themeSwitcher.setTheme('dark')"><span>Dark</span><span>☾</span></button>
+      <button type="button" class="bo-theme-choice bo-theme-choice--plus" :class="{ 'is-active': themeSwitcher.currentTheme === 'plus' }" @click="themeSwitcher.setTheme('plus')"><span>Plus</span><span class="bo-theme-choice-swatch"></span></button>
+    </div>
+    <div id="change-theme-ultra" class="bo-theme-row bo-theme-ultra" v-if="themeSwitcher.isDarkTheme" @mousedown="themeSwitcher.animationsOffUltra()">
       <span>{{ i18n "menu.ultraDark" }}</span>
-    </a-space>
-  </a-space>
+      <a-checkbox :checked="themeSwitcher.isUltra" @click="themeSwitcher.toggleUltra()"></a-checkbox>
+    </div>
+  </div>
 </template>
 {{end}}
 
 {{define "component/aThemeSwitch"}}
 <script>
   function createThemeSwitcher() {
-    const darkModePreference = localStorage.getItem('dark-mode');
-    const isDarkTheme = darkModePreference === null ? true : darkModePreference === 'true';
-    const isUltra = localStorage.getItem('isUltraDarkThemeEnabled') === 'true';
-    if (isUltra) {
-      document.documentElement.setAttribute('data-theme', 'ultra-dark');
-    }
-    const theme = isDarkTheme ? 'dark' : 'light';
-    document.querySelector('body').setAttribute('class', theme);
+    const savedTheme = localStorage.getItem('panel-theme');
+    const legacyDark = localStorage.getItem('dark-mode');
+    const initialTheme = ['light', 'dark', 'plus'].includes(savedTheme)
+      ? savedTheme
+      : (legacyDark === null ? 'dark' : (legacyDark === 'true' ? 'dark' : 'light'));
+    const isUltra = initialTheme === 'dark' && localStorage.getItem('isUltraDarkThemeEnabled') === 'true';
+    if (isUltra) document.documentElement.setAttribute('data-theme', 'ultra-dark');
+    else document.documentElement.removeAttribute('data-theme');
+    document.querySelector('body').setAttribute('class', initialTheme);
     return {
+      theme: initialTheme,
+      isUltra,
       animationsOff() {
         document.documentElement.setAttribute('data-theme-animations', 'off');
-        const themeAnimations = document.querySelector('#change-theme');
-        themeAnimations.addEventListener('mouseleave', () => {
-          document.documentElement.removeAttribute('data-theme-animations');
-        });
-        themeAnimations.addEventListener('touchend', () => {
-          document.documentElement.removeAttribute('data-theme-animations');
-        });
+        const node = document.querySelector('#change-theme');
+        if (!node) return;
+        const restore = () => document.documentElement.removeAttribute('data-theme-animations');
+        node.addEventListener('mouseleave', restore, { once: true });
+        node.addEventListener('touchend', restore, { once: true });
       },
       animationsOffUltra() {
         document.documentElement.setAttribute('data-theme-animations', 'off');
-        const themeAnimationsUltra = document.querySelector('#change-theme-ultra');
-        themeAnimationsUltra.addEventListener('mouseleave', () => {
-          document.documentElement.removeAttribute('data-theme-animations');
-        });
-        themeAnimationsUltra.addEventListener('touchend', () => {
-          document.documentElement.removeAttribute('data-theme-animations');
-        });
+        const node = document.querySelector('#change-theme-ultra');
+        if (!node) return;
+        const restore = () => document.documentElement.removeAttribute('data-theme-animations');
+        node.addEventListener('mouseleave', restore, { once: true });
+        node.addEventListener('touchend', restore, { once: true });
       },
-      isDarkTheme,
-      isUltra,
-      get currentTheme() {
-        return this.isDarkTheme ? 'dark' : 'light';
-      },
-      toggleTheme() {
-        this.isDarkTheme = !this.isDarkTheme;
-        localStorage.setItem('dark-mode', this.isDarkTheme);
-        document.querySelector('body').setAttribute('class', this.isDarkTheme ? 'dark' : 'light');
-        document.getElementById('message').className = themeSwitcher.currentTheme;
+      get currentTheme() { return this.theme; },
+      get isDarkTheme() { return this.theme === 'dark'; },
+      setTheme(nextTheme) {
+        if (!['light', 'dark', 'plus'].includes(nextTheme)) return;
+        this.theme = nextTheme;
+        localStorage.setItem('panel-theme', nextTheme);
+        localStorage.setItem('dark-mode', nextTheme === 'dark' ? 'true' : 'false');
+        if (nextTheme !== 'dark') {
+          this.isUltra = false;
+          localStorage.setItem('isUltraDarkThemeEnabled', 'false');
+          document.documentElement.removeAttribute('data-theme');
+        } else if (this.isUltra) {
+          document.documentElement.setAttribute('data-theme', 'ultra-dark');
+        }
+        document.querySelector('body').setAttribute('class', nextTheme);
+        const message = document.getElementById('message');
+        if (message) message.className = nextTheme;
       },
       toggleUltra() {
+        if (!this.isDarkTheme) return;
         this.isUltra = !this.isUltra;
-        if (this.isUltra) {
-          document.documentElement.setAttribute('data-theme', 'ultra-dark');
-        } else {
-          document.documentElement.removeAttribute('data-theme');
-        }
+        if (this.isUltra) document.documentElement.setAttribute('data-theme', 'ultra-dark');
+        else document.documentElement.removeAttribute('data-theme');
         localStorage.setItem('isUltraDarkThemeEnabled', this.isUltra.toString());
       }
     };
@@ -107,25 +112,17 @@
   const themeSwitcher = createThemeSwitcher();
   Vue.component('a-theme-switch', {
     template: `{{template "component/themeSwitchTemplate"}}`,
-    data: () => ({
-      themeSwitcher
-    }),
+    data: () => ({ themeSwitcher }),
     mounted() {
-      this.$message.config({
-        getContainer: () => document.getElementById('message')
-      });
+      this.$message.config({ getContainer: () => document.getElementById('message') });
       document.getElementById('message').className = themeSwitcher.currentTheme;
     }
   });
   Vue.component('a-theme-switch-login', {
     template: `{{template "component/themeSwitchTemplateLogin"}}`,
-    data: () => ({
-      themeSwitcher
-    }),
+    data: () => ({ themeSwitcher }),
     mounted() {
-      this.$message.config({
-        getContainer: () => document.getElementById('message')
-      });
+      this.$message.config({ getContainer: () => document.getElementById('message') });
       document.getElementById('message').className = themeSwitcher.currentTheme;
     }
   });
