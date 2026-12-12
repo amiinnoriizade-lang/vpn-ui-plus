@@ -43,16 +43,18 @@
 
     <a-collapse-panel key="3" header='{{ i18n "pages.settings.security.nodeApiTokens" }}'>
         <a-alert type="info" show-icon message='{{ i18n "pages.settings.security.nodeApiTokensDesc" }}' />
+        <p style="margin:10px 0 0;color:var(--text-2,#657653);font-size:13px">برای دریافت توکن، نام نود، IP یا دامنه همان سرور و پورت Agent را وارد کنید؛ سپس «ساخت توکن نود» را بزنید. توکن فقط یک‌بار نمایش داده می‌شود.</p>
+        <a-alert v-if="nodeTokens.error" type="error" show-icon :message="nodeTokens.error" style="margin-top:12px" />
         <div class="node-token-manager" style="display:block!important;margin-top:14px;padding:14px;border:1px solid rgba(120,160,210,.35);border-radius:10px">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
                 <label style="display:block"> <span>{{ i18n "pages.settings.security.nodeName" }}</span>
-                    <input class="ant-input" type="text" v-model.trim="nodeTokenForm.name" maxlength="120" placeholder="London Node">
+                    <input class="ant-input" type="text" v-model.trim="nodeTokenForm.name" maxlength="120" required placeholder="London Node">
                 </label>
                 <label style="display:block"> <span>{{ i18n "pages.settings.security.nodeAddress" }}</span>
-                    <input class="ant-input" type="text" v-model.trim="nodeTokenForm.address" placeholder="node.example.com">
+                    <input class="ant-input" type="text" v-model.trim="nodeTokenForm.address" required placeholder="node.example.com">
                 </label>
                 <label style="display:block"> <span>API Port</span>
-                    <input class="ant-input" type="number" v-model.number="nodeTokenForm.apiPort" min="1" max="65535">
+                    <input class="ant-input" type="number" v-model.number="nodeTokenForm.apiPort" min="1" max="65535" required>
                 </label>
                 <button type="button" class="ant-btn ant-btn-primary" :disabled="nodeTokens.loading || !nodeTokenForm.name || !nodeTokenForm.address" @click="createSecurityNodeToken">
                     <span v-if="nodeTokens.loading">Creating…</span><span v-else>{{ i18n "pages.settings.security.createNodeToken" }}</span>
