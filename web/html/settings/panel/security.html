@@ -45,7 +45,8 @@
         <a-alert type="info" show-icon message='{{ i18n "pages.settings.security.nodeApiTokensDesc" }}' />
         <p style="margin:10px 0 0;color:var(--text-2,#657653);font-size:13px">{{ i18n "pages.settings.security.nodeApiTokenHelp" }}</p>
         <a-alert v-if="nodeTokens.error" type="error" show-icon :message="nodeTokens.error" style="margin-top:12px" />
-        <div class="node-token-manager" style="display:block!important;margin-top:14px;padding:16px;border:1px solid #dfe8cc;border-radius:14px;background:#fffef8">
+        <a-alert v-if="!isSuperAdmin" type="warning" show-icon message="Super Admin access is required to create, rotate, or revoke node API tokens." style="margin-top:12px" />
+        <div v-else class="node-token-manager" style="display:block!important;margin-top:14px;padding:16px;border:1px solid #dfe8cc;border-radius:14px;background:#fffef8">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
                 <label style="display:block"> <span>{{ i18n "pages.settings.security.nodeName" }}</span>
                     <input class="ant-input" type="text" v-model.trim="nodeTokenForm.name" maxlength="120" required placeholder="London Node">
