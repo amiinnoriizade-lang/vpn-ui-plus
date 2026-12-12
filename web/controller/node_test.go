@@ -89,6 +89,53 @@ func TestNodeHeartbeatRequiresTLSAndRejectsSpoofedForwardedProto(t *testing.T) {
 	}
 }
 
+
+func TestCreateNodeIssuesOneTimeTokenWhenNoTokenSupplied(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	initNodeControllerTestDB(t)
+
+	r := gin.New()
+	r.POST("/nodes/create", (&NodeController{}).create)
+	req := httptest.NewRequest(http.MethodPost, "/nodes/create",
+		strings.NewReader(`{"name":"new-node","address":"node.example.test","apiPort":8443}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("create status = %d; body=%s", rec.Code, rec.Body.String())
+	}
+
+	var response struct {
+		Success bool `json:"success"`
+		Obj struct {
+			Token string `json:"token"`
+			Node model.Node `json:"node"`
+		} `json:"obj"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if !response.Success {
+		t.Fatalf("create failed: %s", rec.Body.String())
+	}
+	if len(response.Obj.Token) != 69 || !strings.HasPrefix(response.Obj.Token, "vupn_") {
+		t.Fatalf("invalid one-time token returned: %q", response.Obj.Token)
+	}
+	if response.Obj.Node.ID == 0 || response.Obj.Node.TokenHash == "" {
+		t.Fatalf("node record was not persisted: %+v", response.Obj.Node)
+	}
+	if response.Obj.Node.TokenHash != tokenDigest(response.Obj.Token) {
+		t.Fatal("persisted token digest does not match the one-time token")
+	}
+	if strings.Contains(rec.Body.String(), response.Obj.Node.TokenHash) == false {
+		// The node record contains the digest; it must never contain the plaintext.
+		t.Fatal("response omitted the persisted node record digest")
+	}
+	if strings.Contains(response.Obj.Node.TokenHash, response.Obj.Token) {
+		t.Fatal("plaintext token was persisted")
+	}
+}
+
 func TestCreateNodeAcceptsExistingTokenWithoutEchoingIt(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	initNodeControllerTestDB(t)
