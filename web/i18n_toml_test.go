@@ -43,6 +43,8 @@ func keySet(keys ...string) map[string]bool {
 // translations land; TestTranslationKeyParity fails on any en-only key NOT in
 // this set, so the gap can never grow silently.
 var knownMissing = keySet(
+	"pages.nodes.apiToken", "pages.nodes.apiTokenHelp", "pages.nodes.confirmCreate",
+	"pages.settings.security.nodeApiTokenHelp",
 	"pages.inbounds.opDelete", "pages.inbounds.bulkDeleteConfirm",
 	"pages.inbounds.opFreeze", "pages.inbounds.opUnfreeze",
 	"pages.inbounds.selectAllClients",
