@@ -52,6 +52,7 @@ func (a *PanelAPITokenController) revoke(c *gin.Context) {
 }
 
 func authenticatePanelBearer(c *gin.Context) bool {
+ if c.Request.TLS == nil { return false }
  header:=strings.TrimSpace(c.GetHeader("Authorization")); if !strings.HasPrefix(header,"Bearer "){return false}
  raw:=strings.TrimSpace(strings.TrimPrefix(header,"Bearer ")); if len(raw)!=73 || !strings.HasPrefix(raw,"amin_api_"){return false}
  digest:=panelTokenDigest(raw); var token model.PanelAPIToken
