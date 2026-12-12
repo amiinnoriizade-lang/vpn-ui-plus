@@ -28,7 +28,7 @@ func NewAPIController(g *gin.RouterGroup, customGeo *service.CustomGeoService) *
 // checkAPIAuth is a middleware that returns 404 for unauthenticated API requests
 // to hide the existence of API endpoints from unauthorized users
 func (a *APIController) checkAPIAuth(c *gin.Context) {
-	if !session.IsLogin(c) {
+	if !session.IsLogin(c) && !authenticatePanelBearer(c) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
@@ -40,6 +40,11 @@ func (a *APIController) initRouter(g *gin.RouterGroup, customGeo *service.Custom
 	// Main API group
 	api := g.Group("/panel/api")
 	api.Use(a.checkAPIAuth)
+
+	// Personal API credentials are issued/revoked by the super admin. Bearer tokens
+	// authenticate as that super-admin for the same permission-checked API surface.
+	tokens := api.Group("/security/tokens")
+	(&PanelAPITokenController{}).initRouter(tokens)
 
 	// Node administration is super-admin only; remote heartbeat uses a separate
 	// bearer-token route and never inherits browser-session authentication.
