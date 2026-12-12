@@ -407,6 +407,9 @@
 .subscription-page .sub-config-btn{color:#fff!important;background:linear-gradient(120deg,rgba(191,88,198,.7),rgba(102,80,201,.72))!important;border-color:rgba(255,255,255,.34)!important;box-shadow:0 9px 22px rgba(10,0,30,.25),inset 0 1px 0 rgba(255,255,255,.2)!important}
 .subscription-page .ant-divider{color:#ead3ff!important}.subscription-page .ant-select-selection,.subscription-page .ant-input{color:#fff!important;background:rgba(50,22,78,.75)!important;border-color:rgba(255,255,255,.3)!important}
 @media(prefers-reduced-motion:reduce){.subscription-page .sub-detail-card:before,.subscription-page .sub-detail-head strong{animation:none!important}.subscription-page .sub-detail-card,.subscription-page .sub-detail-card:hover{transition:none!important;transform:none!important}}
+    .subscription-page .sub-connection-qr { display:flex; justify-content:center; margin:10px auto 12px; padding:10px; width:fit-content; border-radius:15px; background:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.32),0 0 20px var(--card-glow,rgba(190,100,255,.35)); }
+    .subscription-page .sub-connection-qr canvas { display:block; max-width:100%; height:auto; }
+    .subscription-page .sub-credential-hint .ant-btn { margin:8px 0; color:#fff!important; border-color:rgba(255,255,255,.35)!important; background:linear-gradient(110deg,rgba(224,83,184,.75),rgba(121,85,205,.8))!important; }
 </style>
 {{ template "page/head_end" .}}
 
@@ -527,11 +530,13 @@
                                             <span>[[ card.protocol ]] import configuration</span>
                                             <a-button size="small" icon="copy" @click="copy(card.link)">{{ i18n "subscription.copyFullLink" }}</a-button>
                                         </div>
+                                        <div class="sub-connection-qr"><canvas :id="card.qrId" :aria-label="card.protocol + ' QR code'"></canvas></div>
                                         <pre class="sub-config-value ltr-island">[[ card.link ]]</pre>
                                         <div class="sub-config-hint">Import this link into a compatible client.</div>
                                     </div>
                                     <div v-else class="sub-config-hint sub-credential-hint">
-                                        These are account credentials. Add them manually in the matching VPN app; this is not a proxy import link.
+                                        <a-button size="small" icon="copy" @click="copyAccount(card)">Copy all connection details</a-button>
+                                        Enter these exact account details in the matching VPN app. This is a real VPN login, not a proxy import link.
                                     </div>
                                     <div class="sub-detail-grid">
                                         <div v-for="field in card.fields" :key="field.label" class="sub-detail-field">
