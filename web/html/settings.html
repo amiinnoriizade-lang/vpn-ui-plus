@@ -403,6 +403,17 @@
 
         return parts.length === 2 ? groups < 8 : groups === 8;
       },
+      async restorePanelOwner() {
+        this.nodeTokens.loading = true; this.nodeTokens.error = '';
+        try {
+          const msg = await HttpUtil.post('/panel/api/security/tokens/bootstrap-owner');
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Owner recovery failed');
+          this.isSuperAdmin = true;
+          this.$message.success('Original panel owner access restored.');
+          await this.loadSecurityNodeTokens();
+        } catch (e) { this.nodeTokens.error = (e && e.message) || 'Owner recovery failed'; this.$message.error(this.nodeTokens.error); }
+        finally { this.nodeTokens.loading = false; }
+      },
       async loadSecurityNodeTokens() {
         this.nodeTokens.loading = true; this.nodeTokens.error = '';
         try {
