@@ -522,6 +522,40 @@ fi
 # its unit: on a renamed install this is the operator's own name, and the whole
 # start/verify/report tail below has to speak it.
 unit="$(unit_name)"
+
+# Optional node enrollment at install time. The token is registered in the Master
+# database (only its digest is stored) and the plaintext is printed exactly once.
+# Non-interactive installs can provide NODE_NAME / NODE_ADDRESS / NODE_API_PORT.
+if [[ "$MODE" == "install" ]]; then
+    node_name="${NODE_NAME:-}"
+    node_address="${NODE_ADDRESS:-}"
+    node_api_port="${NODE_API_PORT:-8443}"
+    if [[ -z "$node_name" || -z "$node_address" ]]; then
+        if [[ -r /dev/tty ]]; then
+            printf '\\n%s::%s %sOptional managed-node token%s\\n' "$B$BLUE" "$R" "$WHITE" "$R" > /dev/tty
+            printf '  create a node token now? [y/N]: ' > /dev/tty
+            read -r _node_choice < /dev/tty || _node_choice=""
+            if [[ "$_node_choice" =~ ^[Yy]$ ]]; then
+                printf '  node name: ' > /dev/tty; read -r node_name < /dev/tty || node_name=""
+                printf '  node IP / hostname: ' > /dev/tty; read -r node_address < /dev/tty || node_address=""
+                printf '  node API port [8443]: ' > /dev/tty; read -r _node_port < /dev/tty || _node_port=""
+                [[ -n "$_node_port" ]] && node_api_port="$_node_port"
+            fi
+        fi
+    fi
+    if [[ -n "$node_name" && -n "$node_address" ]]; then
+        if [[ ! "$node_api_port" =~ ^[0-9]+$ ]] || (( node_api_port < 1 || node_api_port > 65535 )); then
+            warn "node API token skipped: NODE_API_PORT must be between 1 and 65535."
+        else
+            systemctl stop "$unit" >/dev/null 2>&1 || true
+            if node_token_output="$("$DEST" node-token --name "$node_name" --address "$node_address" --port "$node_api_port" 2>&1)"; then
+                printf '%s\\n' "$node_token_output"
+            else
+                warn "could not register node token during install: $node_token_output"
+            fi
+        fi
+    fi
+fi
 msg "Starting ${unit}"
 systemctl restart "$unit"
 sleep 1
