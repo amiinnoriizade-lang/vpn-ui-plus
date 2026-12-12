@@ -218,6 +218,8 @@
       add('Server port', card.port);
       if (remark && !vpnMatch && !card.credentialProfile) add('Profile / Account', remark);
       if (!card.name) card.name = remark || card.protocol;
+      card.logo = protocolLogo(card.protocol);
+      card.icon = protocolIcon(card.protocol);
       return card;
     } catch (e) {
       card.protocol = 'Connection profile';
@@ -293,7 +295,6 @@
       if (sj) this.app.subJsonUrl = sj;
       if (sc) this.app.subClashUrl = sc;
       drawQR(this.app.subUrl);
-      this.$nextTick(() => this.drawConnectionQRs());
       try {
         const elJson = document.getElementById('qrcode-subjson');
         if (elJson && this.app.subJsonUrl) {
