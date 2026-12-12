@@ -138,11 +138,13 @@ func (a *NodeController) create(c *gin.Context) {
 			return
 		}
 	} else {
-		if len(token) != 69 || !strings.HasPrefix(token, "vupn_") {
-			jsonMsg(c, "Create node", errors.New("invalid API token format; expected a vupn_ token"))
-			return
-		}
-		if _, err := hex.DecodeString(strings.TrimPrefix(token, "vupn_")); err != nil {
+		prefix := "vupn_"
+        if strings.HasPrefix(token, "amin_api_") { prefix = "amin_api_" }
+        if len(token) != len(prefix)+64 || !strings.HasPrefix(token, prefix) {
+            jsonMsg(c, "Create node", errors.New("invalid API token format; expected a panel amin_api_ token"))
+            return
+        }
+        if _, err := hex.DecodeString(strings.TrimPrefix(token, prefix)); err != nil {
 			jsonMsg(c, "Create node", errors.New("invalid API token format; token suffix must be hexadecimal"))
 			return
 		}
@@ -158,6 +160,7 @@ func (a *NodeController) create(c *gin.Context) {
 		return
 	}
 	node := model.Node{Name: form.Name, Address: form.Address, APIPort: form.APIPort, TokenHash: digest, Enabled: true, Status: "offline"}
+	if strings.HasPrefix(token, "amin_api_") { node.APIToken = token }
 	if err := database.GetDB().Create(&node).Error; err != nil {
 		jsonMsg(c, "Create node", err)
 		return
@@ -230,7 +233,9 @@ func (a *NodeController) remoteRequest(node *model.Node, path string) ([]byte, i
 	if err != nil {
 		return nil, 0, err
 	}
-	req.Header.Set("Authorization", "Bearer "+node.TokenHash)
+	bearer := node.TokenHash
+	if node.APIToken != "" { bearer = node.APIToken }
+	req.Header.Set("Authorization", "Bearer "+bearer)
 	req.Header.Set("Accept", "application/json")
 	client := &http.Client{
 		Timeout: 8 * time.Second,
@@ -271,17 +276,17 @@ func (a *NodeController) testConnection(c *gin.Context) {
 		jsonMsg(c, "Test node connection", err)
 		return
 	}
-	body, _, err := a.remoteRequest(node, "/node-api/v1/health")
+	body, _, err := a.remoteRequest(node, "/panel/api/inbounds/list")
 	if err != nil {
 		jsonMsg(c, "Test node connection", err)
 		return
 	}
-	var health map[string]any
-	if err := json.Unmarshal(body, &health); err != nil || health["success"] != true {
-		jsonMsg(c, "Test node connection", errors.New("node agent returned an invalid health response"))
+	var response map[string]any
+	if err := json.Unmarshal(body, &response); err != nil || response["success"] != true {
+		jsonMsg(c, "Test node connection", errors.New("remote panel returned an invalid API response"))
 		return
 	}
-	jsonObj(c, health, nil)
+	jsonObj(c, gin.H{"success": true, "type": "panel-api", "inbounds": response["obj"]}, nil)
 }
 
 func (a *NodeController) remoteInbounds(c *gin.Context) {
@@ -290,17 +295,17 @@ func (a *NodeController) remoteInbounds(c *gin.Context) {
 		jsonMsg(c, "Read node inbounds", err)
 		return
 	}
-	body, _, err := a.remoteRequest(node, "/node-api/v1/inbounds")
+	body, _, err := a.remoteRequest(node, "/panel/api/inbounds/list")
 	if err != nil {
 		jsonMsg(c, "Read node inbounds", err)
 		return
 	}
 	var result map[string]any
 	if err := json.Unmarshal(body, &result); err != nil || result["success"] != true {
-		jsonMsg(c, "Read node inbounds", errors.New("node agent returned an invalid inbound response"))
+		jsonMsg(c, "Read node inbounds", errors.New("remote panel returned an invalid inbound response"))
 		return
 	}
-	jsonObj(c, result["inbounds"], nil)
+	jsonObj(c, result["obj"], nil)
 }
 
 func (a *NodeController) heartbeat(c *gin.Context) {
