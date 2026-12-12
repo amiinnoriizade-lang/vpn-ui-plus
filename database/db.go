@@ -48,6 +48,7 @@ func initModels() error {
 		&model.HistoryOfSeeders{},
 		&model.CustomGeoResource{},
 		&model.Node{},
+		&model.PanelAPIToken{},
 	}
 	for _, model := range models {
 		if err := db.AutoMigrate(model); err != nil {
