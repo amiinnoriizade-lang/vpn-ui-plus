@@ -90,3 +90,10 @@ jobs:
           fi
           gh release upload "$TAG" build/out/vpn-ui-amd64 build/out/vpn-ui-amd64.sha256 --clobber
           echo "Published https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/vpn-ui-amd64"
+          # Keep a stable download target for deploy.sh. It is updated only after
+          # this commit has produced and verified the complete self-contained binary.
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest --title "VPN-UI-PLUS latest" --notes "Latest successful self-contained Linux AMD64 build from main." --prerelease
+          fi
+          gh release upload latest build/out/vpn-ui-amd64 build/out/vpn-ui-amd64.sha256 --clobber
+          echo "Published stable installer target: https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/vpn-ui-amd64"
