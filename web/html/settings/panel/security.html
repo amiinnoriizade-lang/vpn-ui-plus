@@ -31,7 +31,7 @@
     </div>
    </div>
   </div>
-  <a-alert v-else type="warning" message="Super Admin access is required to manage API tokens." />
+  <div v-else style="margin-top:14px"><a-alert type="warning" show-icon message="This panel owner account is missing its Super Admin role." description="Recovery works only for the original oldest admin when no Super Admin exists." /><a-button type="primary" style="margin-top:12px" :loading="nodeTokens.loading" @click="restorePanelOwner">Restore original owner access</a-button></div>
  </a-collapse-panel>
 </a-collapse>
 {{end}}
