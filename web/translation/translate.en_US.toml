@@ -1318,6 +1318,7 @@
 [pages.settings.security]
 "nodeApiTokens" = "Node API tokens"
 "nodeApiTokensDesc" = "Create and manage node-specific connection tokens here. These credentials are the same tokens used by the Nodes page and node agent. Raw tokens are shown only once."
+"nodeApiTokenHelp" = "Enter the node name, the node server IP or hostname, and the Agent API port. Then select Create node token. The raw token is displayed only once."
 "nodeName" = "Node name"
 "nodeAddress" = "Node address or hostname"
 "createNodeToken" = "Create node token"
