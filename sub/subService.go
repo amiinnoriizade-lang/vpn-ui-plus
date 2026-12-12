@@ -503,9 +503,12 @@ func (s *SubService) genConnectionCard(inbound *model.Inbound, email string) str
 	switch inbound.Protocol {
 	case model.L2TP:
 		if en, _ := settings["ipsecEnable"].(bool); en {
+			details = append(details, "ipsec=enabled")
 			if psk, _ := settings["ipsecPsk"].(string); strings.TrimSpace(psk) != "" {
 				details = append(details, "psk="+psk)
 			}
+		} else {
+			details = append(details, "ipsec=disabled")
 		}
 	case model.IKEV2:
 		if mode, _ := settings["authMode"].(string); mode == "psk" {
