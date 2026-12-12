@@ -31,6 +31,9 @@
         <a-form-item label="{{ i18n "pages.nodes.apiPort" }}">
           <a-input-number v-model="form.apiPort" :min="1" :max="65535" style="width:100%" />
         </a-form-item>
+        <a-form-item label="{{ i18n "pages.nodes.apiToken" }}" extra="{{ i18n "pages.nodes.apiTokenHelp" }}">
+          <a-input-password v-model="form.apiToken" autocomplete="off" placeholder="vupn_..." />
+        </a-form-item>
         <a-button type="primary" block :loading="creating" :disabled="!form.name || !form.address" @click="createNode">
           {{ i18n "pages.nodes.create" }}
         </a-button>
@@ -103,7 +106,7 @@
       creating: false,
       issuedToken: '',
       nodeDiagnostics: {},
-      form: { name: '', address: '', apiPort: 8443 },
+      form: { name: '', address: '', apiPort: 8443, apiToken: '' },
       onlineLabel: '{{ i18n "online" }}',
       offlineLabel: '{{ i18n "offline" }}'
     },
@@ -123,8 +126,8 @@
         try {
           const msg = await HttpUtil.post('/panel/api/nodes/create', this.form);
           if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
-          this.issuedToken = msg.obj.token;
-          this.form = { name: '', address: '', apiPort: 8443 };
+          this.issuedToken = msg.obj.token || '';
+          this.form = { name: '', address: '', apiPort: 8443, apiToken: '' };
           this.$message.success('{{ i18n "pages.nodes.created" }}');
           await this.loadNodes();
         } catch (e) { this.$message.error((e && e.message) || '{{ i18n "somethingWentWrong" }}'); }
