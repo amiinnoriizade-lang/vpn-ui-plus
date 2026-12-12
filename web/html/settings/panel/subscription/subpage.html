@@ -415,6 +415,34 @@
     .subscription-page .sub-connection-qr { display:flex; justify-content:center; margin:10px auto 12px; padding:10px; width:fit-content; border-radius:15px; background:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.32),0 0 20px var(--card-glow,rgba(190,100,255,.35)); }
     .subscription-page .sub-connection-qr canvas { display:block; max-width:100%; height:auto; }
     .subscription-page .sub-credential-hint .ant-btn { margin:8px 0; color:#fff!important; border-color:rgba(255,255,255,.35)!important; background:linear-gradient(110deg,rgba(224,83,184,.75),rgba(121,85,205,.8))!important; }
+
+/* VPN-UI-PLUS pistachio / lemon / red customer palette (final theme override). */
+.subscription-page{color:#263b28!important;background:radial-gradient(ellipse at 10% 5%,rgba(255,255,255,.95),transparent 32%),radial-gradient(ellipse at 90% 12%,rgba(255,220,75,.22),transparent 30%),linear-gradient(140deg,#f5f8d9 0%,#e4f2c5 48%,#fff0d9 100%)!important;background-attachment:fixed!important}
+.subscription-page .ant-card.subscription-card{background:linear-gradient(145deg,rgba(255,255,245,.96),rgba(235,247,211,.94))!important;border:1px solid rgba(255,255,255,.96)!important;box-shadow:0 18px 42px rgba(89,116,48,.16),inset 0 1px 0 #fff!important;backdrop-filter:none!important}
+.subscription-page .ant-card-head{background:linear-gradient(100deg,#f7f8d8,#e6f3c9)!important;border-bottom:1px solid rgba(107,137,62,.18)!important}
+.subscription-page .ant-card-head-title,.subscription-page .sub-section-heading,.subscription-page .sub-detail-head strong,.subscription-page .sub-link-head strong{color:#344a27!important}
+.subscription-page .sub-section-heading small,.subscription-page .sub-stat-card span,.subscription-page .sub-detail-field span{color:#65794c!important}
+.subscription-page .sub-stat-card,.subscription-page .sub-detail-card,.subscription-page .sub-link-card{background:linear-gradient(145deg,#fffef0,#eaf5d5)!important;border:1px solid rgba(255,255,255,.98)!important;box-shadow:0 9px 22px rgba(91,119,53,.13),inset 0 1px 0 #fff!important}
+.subscription-page .sub-stat-card strong,.subscription-page .sub-detail-field strong{color:#293e29!important}
+.subscription-page .sub-detail-field{background:rgba(255,255,255,.78)!important;border:1px solid rgba(126,157,83,.2)!important}
+.subscription-page .sub-ready-config{background:linear-gradient(145deg,#fffbe0,#eef7d9)!important;border:1px solid rgba(139,165,76,.32)!important;box-shadow:inset 0 1px 0 #fff,0 6px 16px rgba(87,111,47,.1)!important}
+.subscription-page .sub-ready-config-head{color:#425b2c!important}
+.subscription-page .sub-config-value{color:#263b28!important;background:#fffef4!important;border:1px solid rgba(122,151,73,.24)!important}
+.subscription-page .sub-config-hint{color:#62774b!important}
+.subscription-page .sub-detail-field button,.subscription-page .sub-stat-card button{color:#c73535!important}
+.subscription-page .sub-config-btn,.subscription-page .ant-btn-primary{color:#fff!important;background:linear-gradient(110deg,#c83232,#e75b43)!important;border:1px solid #bd2929!important;box-shadow:0 7px 17px rgba(174,47,47,.2)!important}
+.subscription-page .sub-config-btn:hover,.subscription-page .ant-btn-primary:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.subscription-page .ant-descriptions-view{background:#fffdf0!important;border-color:rgba(120,151,73,.22)!important}
+.subscription-page .ant-descriptions-item-label{color:#5d7046!important;background:#eaf3d5!important;border-color:rgba(120,151,73,.2)!important}
+.subscription-page .ant-descriptions-item-content{color:#293e29!important;background:#fffef5!important;border-color:rgba(120,151,73,.2)!important}
+.subscription-page .subscription-link-box{color:#293e29!important;background:#fffef4!important;border-color:rgba(120,151,73,.25)!important}
+.subscription-page .qr-box,.subscription-page .qr-bg-sub{background:#fff!important}
+.subscription-page .sub-protocol-logo{color:#fff!important;background:linear-gradient(145deg,#86a94c,#c83232)!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 5px 13px rgba(104,132,58,.22)!important}
+.subscription-page .sub-qr-actions{display:flex;justify-content:center;margin:8px 0}
+.subscription-page .sub-qr-actions .ant-btn{color:#425b2c!important;background:#f4f8df!important;border-color:#a9c27b!important}
+@media(max-width:575px){.subscription-page .ant-card-body{padding:12px!important}.subscription-page .sub-detail-card{padding:12px!important}}
+@media(prefers-reduced-motion:reduce){.subscription-page *{animation:none!important;transition:none!important}}
+
 </style>
 {{ template "page/head_end" .}}
 
@@ -527,7 +555,7 @@
                             <a-col v-for="card in connectionCards" :key="card.key" :xs="24" :md="12">
                                 <div class="sub-detail-card" :class="'sub-protocol-' + (card.protocol || 'connection').toLowerCase().replace(/[^a-z0-9]+/g, '-')">
                                     <div class="sub-detail-head">
-                                        <div class="sub-protocol-title"><span class="sub-protocol-kicker">{{ i18n "subscription.accountProfile" }}</span><div class="sub-protocol-brand"><span class="sub-protocol-logo" :aria-label="card.protocol + ' logo'">[[ card.logo ]]</span><strong>[[ card.protocol ]]</strong></div><small>[[ card.name ]]</small></div>
+                                        <div class="sub-protocol-title"><span class="sub-protocol-kicker">{{ i18n "subscription.accountProfile" }}</span><div class="sub-protocol-brand"><span class="sub-protocol-logo" :aria-label="card.protocol + ' icon'"><a-icon :type="card.icon || 'api'"></a-icon></span><strong>[[ card.protocol ]]</strong></div><small>[[ card.name ]]</small></div>
                                         <a-tag color="blue">[[ card.scheme ]]</a-tag>
                                     </div>
                                     <div v-if="card.importable" class="sub-ready-config">
@@ -535,7 +563,7 @@
                                             <span>[[ card.protocol ]] import configuration</span>
                                             <a-button size="small" icon="copy" @click="copy(card.link)">{{ i18n "subscription.copyFullLink" }}</a-button>
                                         </div>
-                                        <div class="sub-connection-qr"><canvas :id="card.qrId" :aria-label="card.protocol + ' QR code'"></canvas></div>
+                                        <div class="sub-qr-actions"><a-button size="small" icon="qrcode" @click="toggleConnectionQR(card)">[[ card.showQr ? 'Hide QR' : 'Show QR' ]]</a-button></div><div v-if="card.showQr" class="sub-connection-qr"><canvas :id="card.qrId" :aria-label="card.protocol + ' QR code'"></canvas></div>
                                         <pre class="sub-config-value ltr-island">[[ card.link ]]</pre>
                                         <div class="sub-config-hint">Import this link into a compatible client.</div>
                                     </div>
