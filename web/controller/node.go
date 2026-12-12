@@ -66,6 +66,31 @@ func tokenDigest(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+ // IssueNodeToken creates a node registry entry and returns its plaintext bearer
+ // token exactly once. Only the digest is stored in the Master database.
+ func IssueNodeToken(name, address string, apiPort uint16) (string, *model.Node, error) {
+	name = strings.TrimSpace(name)
+	address = strings.TrimSpace(address)
+	if len(name) < 2 || len(name) > 120 || len(address) == 0 || len(address) > 255 || strings.Contains(address, "://") {
+		return "", nil, errors.New("invalid node name or host")
+	}
+	if net.ParseIP(address) == nil && strings.ContainsAny(address, " /\\") {
+		return "", nil, errors.New("node address must be an IP address or hostname")
+	}
+	if apiPort == 0 {
+		apiPort = 8443
+	}
+	token, digest, err := newNodeToken()
+	if err != nil {
+		return "", nil, err
+	}
+	node := &model.Node{Name: name, Address: address, APIPort: apiPort, TokenHash: digest, Enabled: true, Status: "offline"}
+	if err := database.GetDB().Create(node).Error; err != nil {
+		return "", nil, err
+	}
+	return token, node, nil
+}
+
 func (a *NodeController) list(c *gin.Context) {
 	var nodes []model.Node
 	if err := database.GetDB().Order("id asc").Find(&nodes).Error; err != nil {
