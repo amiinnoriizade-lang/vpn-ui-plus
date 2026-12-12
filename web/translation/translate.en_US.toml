@@ -1616,6 +1616,8 @@
 
 
 [pages.nodes]
+"apiToken" = "Node API token (optional)"
+"apiTokenHelp" = "Paste the vupn_ token configured on the node. Leave blank to generate a new token here."
 "title" = "Node management"
 "intro" = "Register execution nodes and manage their individual API credentials."
 "refresh" = "Refresh"
@@ -1637,7 +1639,3 @@
 "rotated" = "Node token rotated."
 "revoked" = "Node access revoked."
 "copyHttpsOnly" = "Clipboard access requires a secure HTTPS page."
-
-[pages.nodes]
-"apiToken" = "Node API token (optional)"
-"apiTokenHelp" = "Paste the vupn_ token configured on the node. Leave blank to generate a new token here."
