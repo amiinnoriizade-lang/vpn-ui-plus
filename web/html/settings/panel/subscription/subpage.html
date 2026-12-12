@@ -367,6 +367,46 @@
     }
 
 
+/* Amethyst crystal RGB subscription theme */
+.subscription-page{color:#fff5ff!important;background:radial-gradient(ellipse at 12% 10%,rgba(255,111,211,.34),transparent 30%),radial-gradient(ellipse at 88% 16%,rgba(129,76,255,.42),transparent 34%),radial-gradient(ellipse at 50% 100%,rgba(74,38,151,.55),transparent 42%),linear-gradient(140deg,#210b3c 0%,#42105f 42%,#281044 72%,#160a30 100%)!important;background-attachment:fixed!important}
+.subscription-page .ant-card.subscription-card{background:linear-gradient(145deg,rgba(67,29,91,.82),rgba(35,17,62,.88))!important;border:1px solid rgba(255,210,255,.34)!important;box-shadow:0 28px 75px rgba(8,0,24,.48),inset 0 1px 0 rgba(255,255,255,.22),0 0 36px rgba(198,92,255,.16)!important;backdrop-filter:blur(24px)}
+.subscription-page .ant-card-head{background:linear-gradient(100deg,rgba(104,48,140,.72),rgba(180,69,157,.28))!important;border-bottom:1px solid rgba(255,214,255,.18)!important}
+.subscription-page .ant-card-head-title,.subscription-page .sub-section-heading,.subscription-page .sub-detail-head strong,.subscription-page .sub-link-head strong{color:#fff2ff!important}
+.subscription-page .sub-section-heading small,.subscription-page .sub-stat-card span,.subscription-page .sub-detail-field span{color:#e4c6f4!important}
+.subscription-page .sub-stat-card{border:1px solid rgba(255,255,255,.28)!important;background:linear-gradient(145deg,rgba(177,111,221,.30),rgba(80,45,128,.42))!important;box-shadow:0 14px 28px rgba(10,0,30,.25),inset 0 1px 0 rgba(255,255,255,.22)!important;backdrop-filter:blur(16px)}
+.subscription-page .sub-stat-card strong{color:#fff7ff!important}
+.subscription-page .sub-detail-card{--card-a:#f18bd1;--card-b:#a94ce1;--card-glow:rgba(235,111,221,.38);position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(255,255,255,.56)!important;border-radius:23px!important;background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.055)),linear-gradient(135deg,rgba(100,42,128,.6),rgba(36,13,65,.82))!important;box-shadow:0 18px 36px rgba(9,0,25,.34),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -18px 32px rgba(15,0,35,.14),0 0 24px var(--card-glow)!important;backdrop-filter:blur(20px) saturate(145%);transition:transform .28s ease,box-shadow .28s ease}
+.subscription-page .sub-detail-card:before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--vup-card-angle,0deg),var(--card-a),#fff,var(--card-b),#70f3ff,var(--card-a));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.95;animation:vup-card-rgb 6s linear infinite;pointer-events:none}
+@property --vup-card-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes vup-card-rgb{to{--vup-card-angle:360deg}}
+.subscription-page .sub-detail-card:hover{transform:translateY(-5px) perspective(900px) rotateX(1deg);box-shadow:0 24px 44px rgba(8,0,25,.42),inset 0 1px 0 rgba(255,255,255,.42),0 0 32px var(--card-glow)!important}
+.subscription-page .sub-protocol-vless,.subscription-page .sub-protocol-vmess,.subscription-page .sub-protocol-v2ray{--card-a:#ff9bdc;--card-b:#ed4fbd;--card-glow:rgba(255,91,190,.48)}
+.subscription-page .sub-protocol-l2tp,.subscription-page .sub-protocol-l2tp-ipsec{--card-a:#d9b5ff;--card-b:#9c79ed;--card-glow:rgba(184,130,255,.48)}
+.subscription-page .sub-protocol-openvpn{--card-a:#79eaff;--card-b:#438be9;--card-glow:rgba(75,197,255,.46)}
+.subscription-page .sub-protocol-openconnect{--card-a:#8af5d0;--card-b:#22bfa8;--card-glow:rgba(62,239,190,.42)}
+.subscription-page .sub-protocol-trojan{--card-a:#ffbd83;--card-b:#f36a91;--card-glow:rgba(255,142,118,.43)}
+.subscription-page .sub-protocol-shadowsocks{--card-a:#ffe58e;--card-b:#eaa83d;--card-glow:rgba(255,209,94,.42)}
+.subscription-page .sub-protocol-wireguard,.subscription-page .sub-protocol-amneziawg{--card-a:#a7f49c;--card-b:#44c98a;--card-glow:rgba(101,245,153,.4)}
+.subscription-page .sub-protocol-sstp,.subscription-page .sub-protocol-ikev2{--card-a:#9bd1ff;--card-b:#657eea;--card-glow:rgba(116,155,255,.42)}
+.subscription-page .sub-protocol-pptp{--card-a:#ffc0e8;--card-b:#bd75e9;--card-glow:rgba(235,135,255,.42)}
+.subscription-page .sub-protocol-ssh{--card-a:#b6c4ff;--card-b:#737de5;--card-glow:rgba(142,153,255,.42)}
+.subscription-page .sub-detail-head{position:relative;padding:5px 2px 12px;border-bottom:1px solid rgba(255,255,255,.19)}
+.subscription-page .sub-protocol-kicker{color:rgba(255,255,255,.8)!important;letter-spacing:.18em!important;text-shadow:0 0 12px var(--card-glow)}
+.subscription-page .sub-detail-head strong{display:inline-block;width:fit-content;color:#fff!important;font-size:20px!important;font-weight:950!important;letter-spacing:.08em;text-shadow:0 0 8px var(--card-a),0 0 18px var(--card-b),0 3px 12px rgba(20,0,40,.5);animation:vup-protocol-title 2.8s ease-in-out infinite alternate}
+@keyframes vup-protocol-title{from{transform:translateY(0);filter:brightness(1)}to{transform:translateY(-2px);filter:brightness(1.22)}}
+.subscription-page .sub-detail-head small{color:rgba(255,255,255,.86)!important;overflow-wrap:anywhere}
+.subscription-page .sub-detail-field{background:rgba(20,7,43,.30)!important;border:1px solid rgba(255,255,255,.23)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 12px rgba(14,0,30,.12)}
+.subscription-page .sub-detail-field span{color:rgba(255,255,255,.78)!important}.subscription-page .sub-detail-field strong{color:#fff!important}.subscription-page .sub-detail-field button{color:#fff!important;text-shadow:0 0 10px var(--card-a)}
+.subscription-page .sub-ready-config{border:1px solid rgba(255,255,255,.28)!important;background:rgba(18,5,39,.36)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 8px 18px rgba(10,0,30,.16)}
+.subscription-page .sub-ready-config-head{color:#fff0ff!important}.subscription-page .sub-config-value{color:#fff!important;background:rgba(12,3,28,.76)!important;border-color:rgba(255,255,255,.2)!important}.subscription-page .sub-config-hint{color:rgba(255,255,255,.78)!important}
+.subscription-page .sub-detail-card .ant-tag{color:#fff!important;background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.28)!important}
+.subscription-page .sub-link-card{background:linear-gradient(145deg,rgba(133,75,171,.32),rgba(53,26,85,.54))!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:0 14px 28px rgba(8,0,25,.28),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.subscription-page .subscription-link-box{color:#fff!important;background:rgba(17,5,36,.48)!important;border-color:rgba(255,255,255,.24)!important}
+.subscription-page .ant-descriptions-view{background:rgba(40,17,65,.58)!important;border-color:rgba(255,255,255,.22)!important}.subscription-page .ant-descriptions-item-label{color:#f0dfff!important;background:rgba(103,54,139,.55)!important;border-color:rgba(255,255,255,.16)!important}.subscription-page .ant-descriptions-item-content{color:#fff!important;background:rgba(45,19,73,.55)!important;border-color:rgba(255,255,255,.16)!important}
+.subscription-page .qr-box{background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06))!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:0 14px 30px rgba(10,0,30,.3),0 0 22px rgba(222,108,255,.22)!important}.subscription-page .qr-tag{color:#fff!important;background:linear-gradient(90deg,#9c4ec7,#d64cae)!important}
+.subscription-page .sub-config-btn{color:#fff!important;background:linear-gradient(120deg,rgba(191,88,198,.7),rgba(102,80,201,.72))!important;border-color:rgba(255,255,255,.34)!important;box-shadow:0 9px 22px rgba(10,0,30,.25),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.subscription-page .ant-divider{color:#ead3ff!important}.subscription-page .ant-select-selection,.subscription-page .ant-input{color:#fff!important;background:rgba(50,22,78,.75)!important;border-color:rgba(255,255,255,.3)!important}
+@media(prefers-reduced-motion:reduce){.subscription-page .sub-detail-card:before,.subscription-page .sub-detail-head strong{animation:none!important}.subscription-page .sub-detail-card,.subscription-page .sub-detail-card:hover{transition:none!important;transform:none!important}}
 </style>
 {{ template "page/head_end" .}}
 
@@ -477,7 +517,7 @@
                         </div>
                         <a-row :gutter="[12,12]">
                             <a-col v-for="card in connectionCards" :key="card.key" :xs="24" :md="12">
-                                <div class="sub-detail-card">
+                                <div class="sub-detail-card" :class="'sub-protocol-' + (card.protocol || 'connection').toLowerCase().replace(/[^a-z0-9]+/g, '-')">
                                     <div class="sub-detail-head">
                                         <div><span class="sub-protocol-kicker">{{ i18n "subscription.accountProfile" }}</span><strong>[[ card.protocol ]]</strong><small>[[ card.name ]]</small></div>
                                         <a-tag color="blue">[[ card.scheme ]]</a-tag>
