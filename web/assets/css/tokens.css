@@ -316,3 +316,14 @@ html[data-theme-animations='off'] {
  * Do it per page as each one is recomposed, so every visual change lands
  * with a page that was actually looked at.
  * ------------------------------------------------------------------ */
+
+
+/* Red Light theme: charcoal surfaces with red, pink and turquoise accents. */
+body.red-light {
+  --bg:#09090d; --surface:#15131a; --surface-2:#211720; --border:#49303d; --border-strong:#ff456f;
+  --text:#fff1f5; --text-2:#e1bdca; --text-3:#c39aa9;
+  --accent:#ff426d; --accent-strong:#e92d5b; --accent-weak:rgba(255,66,109,.16); --on-accent:#fff;
+  --ok:#43e4d0; --info:#63d8ed; --warn:#ffb36b; --error:#ff5578; --off:#a78b98;
+  --ok-weak:rgba(67,228,208,.14); --info-weak:rgba(99,216,237,.14); --warn-weak:rgba(255,179,107,.14); --error-weak:rgba(255,85,120,.15); --off-weak:rgba(167,139,152,.14);
+  --shadow-sm:0 4px 14px rgba(0,0,0,.24); --shadow-md:0 16px 38px rgba(0,0,0,.36); color-scheme:dark;
+}
