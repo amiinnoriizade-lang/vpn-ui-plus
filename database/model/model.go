@@ -396,7 +396,7 @@ type Node struct {
 	Address       string    `json:"address" gorm:"size:255;not null"`
 	APIPort       uint16    `json:"apiPort" gorm:"not null;default:8443"`
 	TokenHash     string    `json:"-" gorm:"size:64;uniqueIndex"`
-	APIToken      string    `json:"-" gorm:"size:128"`
+	APIToken      string    `json:"-" gorm:"size:256"`
 	Enabled       bool      `json:"enabled" gorm:"not null;default:true;index"`
 	Status        string    `json:"status" gorm:"size:16;not null;default:offline;index"`
 	LastHeartbeat int64     `json:"lastHeartbeat" gorm:"not null;default:0"`
