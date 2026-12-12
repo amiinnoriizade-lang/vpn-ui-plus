@@ -1626,6 +1626,7 @@
 "address" = "Node host or IP"
 "apiPort" = "Node API port"
 "create" = "Create node and issue token"
+"confirmCreate" = "Register this node and issue a one-time API token?"
 "registered" = "Registered nodes"
 "empty" = "No nodes registered yet."
 "tokenOnce" = "Copy this token now. It is shown only once and cannot be recovered."
