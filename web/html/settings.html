@@ -191,6 +191,7 @@
 {{template "component/aSettingListItem" .}}
 {{template "modals/twoFactorModal"}}
 <script>
+  const nodeApiBase = '{{ .base_path }}panel/api/nodes';
   const app = new Vue({
     delimiters: ['[[', ']]'],
     mixins: [MediaQueryMixin, SectionNavMixin],
@@ -406,7 +407,7 @@
         this.nodeTokens.loading = true;
         this.nodeTokens.error = '';
         try {
-          const msg = await HttpUtil.get('/panel/api/nodes/list');
+          const msg = await HttpUtil.get(nodeApiBase + '/list');
           if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Unable to load registered nodes');
           this.nodeTokens.items = Array.isArray(msg.obj) ? msg.obj : [];
         } catch (e) {
@@ -428,7 +429,7 @@
         this.nodeTokens.error = '';
         this.nodeTokens.issued = '';
         try {
-          const msg = await HttpUtil.post('/panel/api/nodes/create', { name, address, apiPort });
+          const msg = await HttpUtil.post(nodeApiBase + '/create', { name, address, apiPort });
           if (!msg || !msg.success || !msg.obj || typeof msg.obj.token !== 'string' || !msg.obj.token.startsWith('vupn_')) {
             throw new Error((msg && msg.msg) || 'The server did not return a node API token. Check super-admin permission and server logs.');
           }
@@ -445,7 +446,7 @@
       },
       async rotateSecurityNodeToken(record) {
         try {
-          const msg = await HttpUtil.post('/panel/api/nodes/rotate/' + record.id);
+          const msg = await HttpUtil.post(nodeApiBase + '/rotate/' + record.id);
           if (!msg || !msg.success || !msg.obj || !msg.obj.token) throw new Error((msg && msg.msg) || 'Token rotation failed');
           this.nodeTokens.issued = msg.obj.token;
           this.$message.success('{{ i18n "pages.settings.security.nodeTokenShownOnce" }}');
@@ -454,7 +455,7 @@
       },
       async revokeSecurityNodeToken(record) {
         try {
-          const msg = await HttpUtil.post('/panel/api/nodes/revoke/' + record.id);
+          const msg = await HttpUtil.post(nodeApiBase + '/revoke/' + record.id);
           if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Token revocation failed');
           this.$message.success('{{ i18n "pages.settings.security.revokeToken" }}');
           await this.loadSecurityNodeTokens();
