@@ -8,7 +8,9 @@
  * Theme selectors match component/aThemeSwitch.html exactly:
  *   light        :root            (default; body also carries class="light")
  *   dark         body.dark        (localStorage 'dark-mode', defaults to true)
- *   ultra-dark   
+ *   ultra-dark   (body.dark + html[data-theme='ultra-dark'])
+ */
+
 /* ------------------------------------------------------------------ *
  * VPN-UI-PLUS - Plus theme: bright sky / pink glass
  * ------------------------------------------------------------------ */
@@ -40,7 +42,7 @@ body.plus {
   color-scheme:light;
 }
 
-html[data-theme='ultra-dark'] body.dark
+/* html[data-theme='ultra-dark'] body.dark
  *                (localStorage 'isUltraDarkThemeEnabled', independent of the
  *                 dark/light flag, so it is scoped to the dark pairing only)
  *
