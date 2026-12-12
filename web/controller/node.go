@@ -2,6 +2,9 @@ package controller
 
 import (
 	"crypto/rand"
+	"crypto/aes"
+	"crypto/cipher"
+	"encoding/base64"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
@@ -149,7 +152,9 @@ func (a *NodeController) create(c *gin.Context) {
 		jsonMsg(c, "Create node", errors.New("this API token is already registered to another node"))
 		return
 	}
-	node := model.Node{Name: form.Name, Address: form.Address, APIPort: form.APIPort, TokenHash: digest, APIToken: token, Enabled: true, Status: "offline"}
+	encryptedToken, encErr := encryptRemotePanelToken(token)
+	if encErr != nil { jsonMsg(c, "Create node", encErr); return }
+	node := model.Node{Name: form.Name, Address: form.Address, APIPort: form.APIPort, TokenHash: digest, APIToken: encryptedToken, Enabled: true, Status: "offline"}
 	if err := database.GetDB().Create(&node).Error; err != nil {
 		jsonMsg(c, "Create node", err)
 		return
@@ -207,6 +212,25 @@ func (a *NodeController) revoke(c *gin.Context) {
 // remoteRequest makes a verified TLS request to a configured node. The
 // Master sends the stored token digest; the node agent compares it in constant time.
 // Redirects are disabled so a bearer credential is never forwarded to another host.
+
+func remotePanelTokenKey() ([]byte, error) {
+ var setting model.Setting
+ if err := database.GetDB().Where("key = ?", "secret").First(&setting).Error; err != nil || setting.Value == "" { return nil, errors.New("panel secret is unavailable; cannot protect remote API credential") }
+ sum := sha256.Sum256([]byte(setting.Value)); return sum[:], nil
+}
+func encryptRemotePanelToken(token string) (string, error) {
+ key, err := remotePanelTokenKey(); if err != nil { return "", err }
+ block, err := aes.NewCipher(key); if err != nil { return "", err }; gcm, err := cipher.NewGCM(block); if err != nil { return "", err }
+ nonce := make([]byte, gcm.NonceSize()); if _, err = rand.Read(nonce); err != nil { return "", err }
+ sealed := gcm.Seal(nonce, nonce, []byte(token), []byte("amin-panel-node-token-v1")); return "enc:"+base64.RawStdEncoding.EncodeToString(sealed), nil
+}
+func decryptRemotePanelToken(value string) (string, error) {
+ if !strings.HasPrefix(value, "enc:") { return "", errors.New("remote panel token is not encrypted") }
+ raw, err := base64.RawStdEncoding.DecodeString(strings.TrimPrefix(value, "enc:")); if err != nil { return "", err }
+ key, err := remotePanelTokenKey(); if err != nil { return "", err }; block, err := aes.NewCipher(key); if err != nil { return "", err }; gcm, err := cipher.NewGCM(block); if err != nil { return "", err }
+ if len(raw) < gcm.NonceSize() { return "", errors.New("encrypted remote panel token is truncated") }
+ plain, err := gcm.Open(nil, raw[:gcm.NonceSize()], raw[gcm.NonceSize():], []byte("amin-panel-node-token-v1")); if err != nil { return "", errors.New("could not decrypt remote panel token; panel secret may have changed") }; return string(plain), nil
+}
 func (a *NodeController) remoteRequest(node *model.Node, path string) ([]byte, int, error) {
 	if node == nil || !node.Enabled || node.Address == "" || node.APIPort == 0 {
 		return nil, 0, errors.New("node is disabled or has invalid connection details")
@@ -218,7 +242,11 @@ func (a *NodeController) remoteRequest(node *model.Node, path string) ([]byte, i
 		return nil, 0, err
 	}
 	bearer := node.TokenHash
-	if node.APIToken != "" { bearer = node.APIToken }
+	if node.APIToken != "" {
+		var decryptErr error
+		bearer, decryptErr = decryptRemotePanelToken(node.APIToken)
+		if decryptErr != nil { return nil, 0, decryptErr }
+	}
 	req.Header.Set("Authorization", "Bearer "+bearer)
 	req.Header.Set("Accept", "application/json")
 	client := &http.Client{
