@@ -403,6 +403,7 @@
 
         return parts.length === 2 ? groups < 8 : groups === 8;
       },
+      // Recovery is intentionally limited to the oldest account when no super-admin exists.
       async restorePanelOwner() {
         this.nodeTokens.loading = true; this.nodeTokens.error = '';
         try {
