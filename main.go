@@ -37,6 +37,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/util/random"
 	"github.com/mhsanaei/3x-ui/v2/util/sys"
 	"github.com/mhsanaei/3x-ui/v2/web"
+	"github.com/mhsanaei/3x-ui/v2/web/controller"
 	"github.com/mhsanaei/3x-ui/v2/web/global"
 	"github.com/mhsanaei/3x-ui/v2/web/service"
 	"github.com/mhsanaei/3x-ui/v2/xray"
@@ -2842,6 +2843,33 @@ func main() {
 			fmt.Fprintln(os.Stderr, "node-agent:", err)
 			os.Exit(1)
 		}
+		return
+	}
+
+	// Issue and register a one-time managed-node token during deployment.
+	// Usage: vpn-ui node-token --name "London" --address 203.0.113.10 [--port 8443]
+	if os.Args[1] == "node-token" {
+		fs := flag.NewFlagSet("node-token", flag.ExitOnError)
+		name := fs.String("name", "", "display name for the managed node")
+		address := fs.String("address", "", "node IP address or hostname")
+		port := fs.Int("port", 8443, "node agent TLS API port")
+		_ = fs.Parse(os.Args[2:])
+		if *port < 1 || *port > 65535 {
+			fmt.Fprintln(os.Stderr, "node-token: port must be between 1 and 65535")
+			os.Exit(2)
+		}
+		if err := database.InitDB(config.GetDBPath()); err != nil {
+			fmt.Fprintln(os.Stderr, "node-token: initialize database:", err)
+			os.Exit(1)
+		}
+		defer database.CloseDB()
+		token, node, err := controller.IssueNodeToken(*name, *address, uint16(*port))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "node-token:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Registered node: %s (%s:%d)\\n", node.Name, node.Address, node.APIPort)
+		fmt.Printf("Node API token (shown once): %s\\n", token)
 		return
 	}
 
