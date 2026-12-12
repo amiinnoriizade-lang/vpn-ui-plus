@@ -101,6 +101,7 @@ func TestCreateNodeRequiresRemotePanelToken(t *testing.T) {
 func TestCreateNodeAcceptsExistingTokenWithoutEchoingIt(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	initNodeControllerTestDB(t)
+	if err := database.GetDB().Create(&model.Setting{Key: "secret", Value: "test-panel-secret-for-encryption"}).Error; err != nil { t.Fatalf("seed panel secret: %v", err) }
 
 	token := "amin_api_" + strings.Repeat("b", 64)
 	body := `{"name":"existing-node","address":"node.example.test","apiPort":8443,"apiToken":"` + token + `"}`
@@ -123,9 +124,9 @@ func TestCreateNodeAcceptsExistingTokenWithoutEchoingIt(t *testing.T) {
 	}
 	sum := sha256.Sum256([]byte(token))
 	want := hex.EncodeToString(sum[:])
-	if node.TokenHash != want {
-		t.Fatalf("stored token hash = %q; want %q", node.TokenHash, want)
-	}
+	if node.TokenHash != want { t.Fatalf("stored token hash = %q; want %q", node.TokenHash, want) }
+	if node.APIToken == token || !strings.HasPrefix(node.APIToken, "enc:") { t.Fatal("remote panel bearer token must be encrypted at rest") }
+	decrypted, err := decryptRemotePanelToken(node.APIToken); if err != nil || decrypted != token { t.Fatalf("encrypted token did not round-trip: %v", err) }
 
 	// The same credential cannot silently enroll a second node.
 	duplicate := httptest.NewRequest(http.MethodPost, "/nodes/create", strings.NewReader(
