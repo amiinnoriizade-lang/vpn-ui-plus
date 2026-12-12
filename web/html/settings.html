@@ -1602,7 +1602,7 @@
       this.entryProtocol = window.location.protocol;
       this.entryIsIP = this._isIp(this.entryHost);
       await this.getAllSetting();
-      await this.loadSecurityNodeTokens();
+      if (this.isSuperAdmin) await this.loadSecurityNodeTokens();
       await this.loadInboundTags();
       await this.loadServiceState();
       await this.loadServiceLog();
