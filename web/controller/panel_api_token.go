@@ -12,6 +12,7 @@ import (
  "github.com/mhsanaei/3x-ui/v2/database"
  "github.com/mhsanaei/3x-ui/v2/database/model"
  "github.com/mhsanaei/3x-ui/v2/web/session"
+ "gorm.io/gorm"
 )
 
 type panelTokenForm struct { Name string `json:"name" form:"name" binding:"required"` }
@@ -25,11 +26,33 @@ func newPanelAPIToken() (string,error) {
 
 type PanelAPITokenController struct{}
 func (a *PanelAPITokenController) initRouter(g *gin.RouterGroup) {
+ // Recovery is closed as soon as any super-admin exists and is restricted to the oldest account.
+ g.POST("/bootstrap-owner", a.bootstrapOwner)
  g.Use(requireSuperAdmin())
  g.GET("/list",a.list)
  g.POST("/create",a.create)
  g.POST("/revoke/:id",a.revoke)
 }
+
+func (a *PanelAPITokenController) bootstrapOwner(c *gin.Context) {
+ user := session.GetLoginUser(c)
+ if user == nil { jsonMsg(c, "Restore owner access", errors.New("not logged in")); return }
+ err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+  var count int64
+  if err := tx.Model(&model.User{}).Where("is_super_admin = ?", true).Count(&count).Error; err != nil { return err }
+  if count != 0 { return errors.New("a super admin already exists; owner recovery is closed") }
+  var first model.User
+  if err := tx.Order("id asc").First(&first).Error; err != nil { return err }
+  if first.Id != user.Id { return errors.New("only the original panel owner can restore super-admin access") }
+  return tx.Model(&model.User{}).Where("id = ?", user.Id).Updates(map[string]any{"is_super_admin": true, "enable": true}).Error
+ })
+ if err != nil { jsonMsg(c, "Restore owner access", err); return }
+ user.IsSuperAdmin = true
+ user.Enable = true
+ session.SetLoginUser(c, user)
+ jsonMsg(c, "Original panel owner access restored", nil)
+}
+
 func (a *PanelAPITokenController) list(c *gin.Context) {
  var rows []model.PanelAPIToken
  if err:=database.GetDB().Where("user_id = ?",session.GetLoginUser(c).Id).Order("id desc").Find(&rows).Error; err!=nil {jsonMsg(c,"List API tokens",err);return}
