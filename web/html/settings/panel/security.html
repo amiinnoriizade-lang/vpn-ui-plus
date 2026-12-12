@@ -1,85 +1,37 @@
 {{define "settings/panel/security"}}
 <a-collapse :default-active-key="['1','3']">
-    <a-collapse-panel key="1" header='{{ i18n "pages.settings.security.admin"}}'>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.oldUsername"}}</template>
-            <template #control>
-                <a-input autocomplete="username" v-model="user.oldUsername"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.currentPassword"}}</template>
-            <template #control>
-                <a-input-password autocomplete="current-password" v-model="user.oldPassword"></a-input-password>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.newUsername"}}</template>
-            <template #control>
-                <a-input v-model="user.newUsername"></a-input>
-            </template>
-        </a-setting-list-item>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.newPassword"}}</template>
-            <template #control>
-                <a-input-password autocomplete="new-password" v-model="user.newPassword"></a-input-password>
-            </template>
-        </a-setting-list-item>
-        <a-list-item>
-            <a-space direction="horizontal" :style="{ padding: '0 20px' }">
-                <a-button type="primary" @click="updateUser">{{ i18n "confirm" }}</a-button>
-            </a-space>
-        </a-list-item>
-    </a-collapse-panel>
-    <a-collapse-panel key="2" header='{{ i18n "pages.settings.security.twoFactor" }}'>
-        <a-setting-list-item paddings="small">
-            <template #title>{{ i18n "pages.settings.security.twoFactorEnable" }}</template>
-            <template #description>{{ i18n "pages.settings.security.twoFactorEnableDesc" }}</template>
-            <template #control>
-                <a-switch @click="toggleTwoFactor" :checked="twoFactorEnable"></a-switch>
-            </template>
-        </a-setting-list-item>
-    </a-collapse-panel>
-
-    <a-collapse-panel key="3" header='{{ i18n "pages.settings.security.nodeApiTokens" }}'>
-        <a-alert type="info" show-icon message='{{ i18n "pages.settings.security.nodeApiTokensDesc" }}' />
-        <p style="margin:10px 0 0;color:var(--text-2,#657653);font-size:13px">{{ i18n "pages.settings.security.nodeApiTokenHelp" }}</p>
-        <a-alert v-if="nodeTokens.error" type="error" show-icon :message="nodeTokens.error" style="margin-top:12px" />
-        <a-alert v-if="!isSuperAdmin" type="warning" show-icon message="Super Admin access is required to create, rotate, or revoke node API tokens." style="margin-top:12px" />
-        <div v-else class="node-token-manager" style="display:block!important;margin-top:14px;padding:16px;border:1px solid #dfe8cc;border-radius:14px;background:#fffef8">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
-                <label style="display:block"> <span>{{ i18n "pages.settings.security.nodeName" }}</span>
-                    <input class="ant-input" type="text" v-model.trim="nodeTokenForm.name" maxlength="120" required placeholder="London Node">
-                </label>
-                <label style="display:block"> <span>{{ i18n "pages.settings.security.nodeAddress" }}</span>
-                    <input class="ant-input" type="text" v-model.trim="nodeTokenForm.address" required placeholder="node.example.com">
-                </label>
-                <label style="display:block"> <span>API Port</span>
-                    <input class="ant-input" type="number" v-model.number="nodeTokenForm.apiPort" min="1" max="65535" required>
-                </label>
-                <button type="button" class="ant-btn ant-btn-primary" :disabled="nodeTokens.loading || !nodeTokenForm.name || !nodeTokenForm.address" @click="createSecurityNodeToken">
-                    <span v-if="nodeTokens.loading">Creating…</span><span v-else>{{ i18n "pages.settings.security.createNodeToken" }}</span>
-                </button>
-            </div>
-            <div v-if="nodeTokens.issued" style="margin-top:14px;padding:12px;border:1px solid #389e0d;border-radius:8px">
-                <strong>{{ i18n "pages.settings.security.nodeTokenShownOnce" }}</strong>
-                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-                    <input class="ant-input" style="flex:1;min-width:220px" :value="nodeTokens.issued" readonly>
-                    <button type="button" class="ant-btn" @click="copySecurityNodeToken">{{ i18n "pages.settings.security.copyToken" }}</button>
-                </div>
-            </div>
-            <div style="margin-top:14px">
-                <div v-if="nodeTokens.loading && !nodeTokens.items.length">Loading registered nodes…</div>
-                <div v-else-if="!nodeTokens.items.length" style="padding:18px;text-align:center;opacity:.75">No nodes registered yet. Create a node above to issue its connection token.</div>
-                <div v-for="record in nodeTokens.items" :key="record.id" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin-top:8px;border:1px solid rgba(120,160,210,.25);border-radius:8px">
-                    <div><strong>[[ record.name ]]</strong><div style="font-size:12px;opacity:.75">[[ record.address ]]:[[ record.apiPort ]] · [[ record.status ]]</div></div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap">
-                        <button type="button" class="ant-btn ant-btn-sm" @click="rotateSecurityNodeToken(record)">{{ i18n "pages.settings.security.rotateToken" }}</button>
-                        <button type="button" class="ant-btn ant-btn-sm ant-btn-dangerous" @click="revokeSecurityNodeToken(record)">{{ i18n "pages.settings.security.revokeToken" }}</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </a-collapse-panel>
+ <a-collapse-panel key="1" header='{{ i18n "pages.settings.security.admin"}}'>
+  <a-setting-list-item paddings="small"><template #title>{{ i18n "pages.settings.oldUsername"}}</template><template #control><a-input autocomplete="username" v-model="user.oldUsername"></a-input></template></a-setting-list-item>
+  <a-setting-list-item paddings="small"><template #title>{{ i18n "pages.settings.currentPassword"}}</template><template #control><a-input-password autocomplete="current-password" v-model="user.oldPassword"></a-input-password></template></a-setting-list-item>
+  <a-setting-list-item paddings="small"><template #title>{{ i18n "pages.settings.newUsername"}}</template><template #control><a-input v-model="user.newUsername"></a-input></template></a-setting-list-item>
+  <a-setting-list-item paddings="small"><template #title>{{ i18n "pages.settings.newPassword"}}</template><template #control><a-input-password autocomplete="new-password" v-model="user.newPassword"></a-input-password></template></a-setting-list-item>
+  <a-list-item><a-space direction="horizontal" :style="{ padding: '0 20px' }"><a-button type="primary" @click="updateUser">{{ i18n "confirm" }}</a-button></a-space></a-list-item>
+ </a-collapse-panel>
+ <a-collapse-panel key="2" header='{{ i18n "pages.settings.security.twoFactor" }}'>
+  <a-setting-list-item paddings="small"><template #title>{{ i18n "pages.settings.security.twoFactorEnable" }}</template><template #description>{{ i18n "pages.settings.security.twoFactorEnableDesc" }}</template><template #control><a-switch @click="toggleTwoFactor" :checked="twoFactorEnable"></a-switch></template></a-setting-list-item>
+ </a-collapse-panel>
+ <a-collapse-panel key="3" header="Panel API Tokens">
+  <a-alert type="info" show-icon message="Create a bearer token on this panel, then register this panel on the master using its address and token. Tokens grant the super-admin API permissions. The raw value is shown only once." />
+  <a-alert v-if="nodeTokens.error" type="error" show-icon :message="nodeTokens.error" style="margin-top:12px" />
+  <div v-if="isSuperAdmin" style="margin-top:14px;padding:16px;border:1px solid var(--border-color,#d9d9d9);border-radius:12px">
+   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+    <label style="flex:1;min-width:220px">Token name<input class="ant-input" v-model.trim="nodeTokenForm.name" maxlength="120" placeholder="Master panel connection"></label>
+    <a-button type="primary" :loading="nodeTokens.loading" :disabled="!nodeTokenForm.name" @click="createSecurityNodeToken">Create API token</a-button>
+   </div>
+   <div v-if="nodeTokens.issued" style="margin-top:14px">
+    <strong>Copy now — this token will not be shown again.</strong>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="ant-input" style="flex:1;min-width:220px" :value="nodeTokens.issued" readonly><a-button @click="copySecurityNodeToken">Copy token</a-button></div>
+   </div>
+   <div style="margin-top:14px">
+    <div v-if="nodeTokens.loading && !nodeTokens.items.length">Loading tokens…</div>
+    <div v-else-if="!nodeTokens.items.length">No API tokens created.</div>
+    <div v-for="record in nodeTokens.items" :key="record.id" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin-top:8px;border:1px solid var(--border-color,#ddd);border-radius:8px">
+     <div><strong>[[ record.name ]]</strong><div style="font-size:12px;opacity:.75">Created: [[ new Date(record.createdAt).toLocaleString() ]] · Last used: [[ record.lastUsedAt ? new Date(record.lastUsedAt*1000).toLocaleString() : 'Never' ]]</div></div>
+     <a-popconfirm title="Revoke this API token?" @confirm="revokeSecurityNodeToken(record)"><a-button size="small" type="danger" :disabled="!record.enabled">Revoke</a-button></a-popconfirm>
+    </div>
+   </div>
+  </div>
+  <a-alert v-else type="warning" message="Super Admin access is required to manage API tokens." />
+ </a-collapse-panel>
 </a-collapse>
 {{end}}
