@@ -182,3 +182,29 @@ func TestCreateNodeAcceptsExistingTokenWithoutEchoingIt(t *testing.T) {
 		t.Fatalf("duplicate token should be rejected; status=%d body=%s", duplicateRec.Code, duplicateRec.Body.String())
 	}
 }
+
+func TestIssueNodeTokenRegistersNodeAndStoresOnlyDigest(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	initNodeControllerTestDB(t)
+
+	token, node, err := IssueNodeToken("install-node", "node.example.test", 9443)
+	if err != nil {
+		t.Fatalf("issue node token: %v", err)
+	}
+	if node == nil || node.ID == 0 {
+		t.Fatal("node was not registered")
+	}
+	if !strings.HasPrefix(token, "vupn_") || len(token) != 69 {
+		t.Fatalf("unexpected token format: %q", token)
+	}
+	var stored model.Node
+	if err := database.GetDB().First(&stored, node.ID).Error; err != nil {
+		t.Fatalf("reload registered node: %v", err)
+	}
+	if stored.TokenHash != tokenDigest(token) {
+		t.Fatal("database did not store the token digest")
+	}
+	if stored.Name != "install-node" || stored.Address != "node.example.test" || stored.APIPort != 9443 {
+		t.Fatalf("wrong node details stored: %+v", stored)
+	}
+}
