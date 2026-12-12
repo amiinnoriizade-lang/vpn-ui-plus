@@ -19,6 +19,8 @@
             :aria-pressed="themeSwitcher.currentTheme === 'dark'" @click="themeSwitcher.setTheme('dark')"><span>Dark</span><span>☾</span></button>
           <button type="button" class="bo-theme-choice bo-theme-choice--plus" :class="{ 'is-active': themeSwitcher.currentTheme === 'plus' }"
             :aria-pressed="themeSwitcher.currentTheme === 'plus'" @click="themeSwitcher.setTheme('plus')"><span>Plus</span><span class="bo-theme-choice-swatch"></span></button>
+          <button type="button" class="bo-theme-choice bo-theme-choice--red-light" :class="{ 'is-active': themeSwitcher.currentTheme === 'red-light' }"
+            :aria-pressed="themeSwitcher.currentTheme === 'red-light'" @click="themeSwitcher.setTheme('red-light')"><span>Red Light</span><span class="bo-theme-choice-swatch"></span></button>
         </div>
         <div id="change-theme-ultra" class="bo-theme-row bo-theme-ultra" v-if="themeSwitcher.isDarkTheme"
           @mousedown="themeSwitcher.animationsOffUltra()">
@@ -42,6 +44,7 @@
       <button type="button" class="bo-theme-choice" :class="{ 'is-active': themeSwitcher.currentTheme === 'light' }" @click="themeSwitcher.setTheme('light')"><span>Light</span><span>☀</span></button>
       <button type="button" class="bo-theme-choice" :class="{ 'is-active': themeSwitcher.currentTheme === 'dark' }" @click="themeSwitcher.setTheme('dark')"><span>Dark</span><span>☾</span></button>
       <button type="button" class="bo-theme-choice bo-theme-choice--plus" :class="{ 'is-active': themeSwitcher.currentTheme === 'plus' }" @click="themeSwitcher.setTheme('plus')"><span>Plus</span><span class="bo-theme-choice-swatch"></span></button>
+      <button type="button" class="bo-theme-choice bo-theme-choice--red-light" :class="{ 'is-active': themeSwitcher.currentTheme === 'red-light' }" @click="themeSwitcher.setTheme('red-light')"><span>Red Light</span><span class="bo-theme-choice-swatch"></span></button>
     </div>
     <div id="change-theme-ultra" class="bo-theme-row bo-theme-ultra" v-if="themeSwitcher.isDarkTheme" @mousedown="themeSwitcher.animationsOffUltra()">
       <span>{{ i18n "menu.ultraDark" }}</span>
@@ -56,7 +59,7 @@
   function createThemeSwitcher() {
     const savedTheme = localStorage.getItem('panel-theme');
     const legacyDark = localStorage.getItem('dark-mode');
-    const initialTheme = ['light', 'dark', 'plus'].includes(savedTheme)
+    const initialTheme = ['light', 'dark', 'plus', 'red-light'].includes(savedTheme)
       ? savedTheme
       : (legacyDark === null ? 'dark' : (legacyDark === 'true' ? 'dark' : 'light'));
     const isUltra = initialTheme === 'dark' && localStorage.getItem('isUltraDarkThemeEnabled') === 'true';
@@ -85,7 +88,7 @@
       get currentTheme() { return this.theme; },
       get isDarkTheme() { return this.theme === 'dark'; },
       setTheme(nextTheme) {
-        if (!['light', 'dark', 'plus'].includes(nextTheme)) return;
+        if (!['light', 'dark', 'plus', 'red-light'].includes(nextTheme)) return;
         this.theme = nextTheme;
         localStorage.setItem('panel-theme', nextTheme);
         localStorage.setItem('dark-mode', nextTheme === 'dark' ? 'true' : 'false');
