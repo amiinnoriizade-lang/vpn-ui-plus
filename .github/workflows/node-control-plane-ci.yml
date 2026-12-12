@@ -1,5 +1,6 @@
 name: Node control-plane branch checks
 # Runs the complete Go test suite for the isolated AMIN panel-to-panel implementation.
+# Includes API-token authorization and remote panel enrollment regression tests.
 
 on:
   push:
