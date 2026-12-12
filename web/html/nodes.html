@@ -32,7 +32,7 @@
           <a-input-number v-model="form.apiPort" :min="1" :max="65535" style="width:100%" />
         </a-form-item>
         <a-form-item label="{{ i18n "pages.nodes.apiToken" }}" extra="{{ i18n "pages.nodes.apiTokenHelp" }}">
-          <a-input-password v-model="form.apiToken" autocomplete="off" placeholder="vupn_..." />
+          <a-input-password v-model="form.apiToken" autocomplete="off" placeholder="amin_api_..." />
         </a-form-item>
         <a-popconfirm title="{{ i18n "pages.nodes.confirmCreate" }}" @confirm="createNode">
           <a-button type="primary" block :loading="creating" :disabled="!form.name || !form.address">
