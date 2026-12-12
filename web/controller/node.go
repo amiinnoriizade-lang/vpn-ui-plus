@@ -48,6 +48,7 @@ func (a *NodeController) initRouter(root, api *gin.RouterGroup) {
 	admin.POST("/create", a.create)
 	admin.POST("/rotate/:id", a.rotate)
 	admin.POST("/revoke/:id", a.revoke)
+	admin.Any("/proxy/:id/*path", a.proxy)
 
 	// This endpoint is intentionally outside /panel/api: a remote executor has no
 	// browser session. Its only authority is its own per-node bearer token.
@@ -318,6 +319,30 @@ func (a *NodeController) remoteInbounds(c *gin.Context) {
 		return
 	}
 	jsonObj(c, result["obj"], nil)
+}
+
+
+func (a *NodeController) proxy(c *gin.Context) {
+ node, err := a.getEnabledNode(c.Param("id")); if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ remotePath := c.Param("path")
+ if !strings.HasPrefix(remotePath,"/panel/api/") || strings.HasPrefix(remotePath,"/panel/api/security/tokens") || strings.Contains(remotePath,"..") {
+  c.AbortWithStatus(http.StatusForbidden); return
+ }
+ bearer, err := decryptRemotePanelToken(node.APIToken); if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ host := net.JoinHostPort(node.Address,strconv.Itoa(int(node.APIPort)))
+ target := "https://"+host+remotePath
+ var body io.Reader
+ if c.Request.Body != nil { body = c.Request.Body }
+ req, err := http.NewRequestWithContext(c.Request.Context(),c.Request.Method,target,body)
+ if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ req.Header.Set("Authorization","Bearer "+bearer)
+ for _, key := range []string{"Content-Type","Accept"} { if value:=c.GetHeader(key); value!="" { req.Header.Set(key,value) } }
+ client:=&http.Client{Timeout:30*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+ resp,err:=client.Do(req); if err!=nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ defer resp.Body.Close()
+ c.Header("Content-Type",resp.Header.Get("Content-Type"))
+ c.Status(resp.StatusCode)
+ _,_ = io.Copy(c.Writer,io.LimitReader(resp.Body,8<<20))
 }
 
 func (a *NodeController) heartbeat(c *gin.Context) {
