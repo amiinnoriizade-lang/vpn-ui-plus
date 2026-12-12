@@ -75,6 +75,7 @@
 
   // Compact protocol wordmarks: recognizable abbreviations, not third-party trademarks.
   function protocolLogo(protocol) {
+
     const key = String(protocol || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const marks = {
       vless: 'VL', vmess: 'VM', trojan: 'TR', shadowsocks: 'SS',
@@ -87,7 +88,20 @@
     return marks[key] || (String(protocol || 'VPN').replace(/[^a-z0-9]/gi, '').slice(0, 3).toUpperCase() || 'VPN');
   }
 
-  // Every subscription entry becomes a readable protocol card. Credentials and
+  // Every subscription entry becomes a readable protocol card.
+  function protocolIcon(protocol) {
+    const key = String(protocol || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const icons = {
+      vless:'api', vmess:'deployment-unit', trojan:'safety-certificate', shadowsocks:'lock',
+      hysteria:'thunderbolt', hysteria2:'thunderbolt', tuic:'rocket', anytls:'security-scan',
+      naiveproxy:'global', wireguard:'branches', amneziawg:'branches', l2tp:'key',
+      l2tpipsec:'safety', openvpn:'cloud-download', openconnect:'link',
+      sstp:'swap', ikev2:'safety', pptp:'lock', ssh:'code', mtproto:'send'
+    };
+    return icons[key] || 'api';
+  }
+
+ Credentials and
   // endpoint fields are extracted from the actual generated URI; absent values
   // are omitted rather than fabricated.
   function parseConnectionCard(link, idx) {
@@ -335,13 +349,17 @@
       }
     },
     methods: {
-      drawConnectionQRs() {
-        this.connectionCards.forEach(card => {
-          if (!card.importable || !card.link) return;
+      toggleConnectionQR(card) {
+        if (!card.importable || !card.link) return;
+        card.showQr = !card.showQr;
+        if (!card.showQr) return;
+        this.$nextTick(() => {
           const canvas = document.getElementById(card.qrId);
-          if (!canvas) return;
-          try { new QRious({ element: canvas, value: card.link, size: 164, level: 'M' }); }
-          catch (e) { canvas.hidden = true; }
+          if (!canvas || canvas.dataset.ready === '1') return;
+          try {
+            new QRious({ element: canvas, value: card.link, size: 164, level: 'M' });
+            canvas.dataset.ready = '1';
+          } catch (e) { canvas.hidden = true; }
         });
       },
       copyAccount(card) {
