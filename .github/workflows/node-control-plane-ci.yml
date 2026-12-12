@@ -3,7 +3,7 @@ name: Node control-plane branch checks
 on:
   push:
     branches:
-      - feature/master-node-control-plane-v3
+      - feature/complete-sanaei-style-node-management
 
 permissions:
   contents: read
