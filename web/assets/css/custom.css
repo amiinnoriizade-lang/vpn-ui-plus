@@ -2759,3 +2759,13 @@ body.dark .custom-geo-section .ant-table:not(.ant-table-expanded-row .ant-table)
   border-color:var(--dark-color-surface-400);
 }
 
+
+
+/* RED LIGHT theme: red / pink / turquoise on near-black. */
+body.red-light { --color-primary-100:#ff426d; background:radial-gradient(ellipse at 12% 0%,rgba(255,66,109,.18),transparent 36%),radial-gradient(ellipse at 92% 18%,rgba(67,228,208,.13),transparent 34%),linear-gradient(145deg,#08090e 0%,#151019 55%,#21101b 100%); background-attachment:fixed; }
+body.red-light .ant-layout, body.red-light .ant-layout-content, body.red-light .ant-layout-sider, body.red-light .ant-drawer-content { color:#fff1f5; background:transparent; }
+body.red-light .ant-card, body.red-light .ant-table, body.red-light .ant-modal-content, body.red-light .ant-drawer-content { color:#fff1f5; background:linear-gradient(145deg,#19151e,#21151f); border-color:rgba(255,66,109,.28); }
+body.red-light .ant-menu:not(.ant-menu-horizontal) .ant-menu-item-selected { color:#ff7291; background:linear-gradient(100deg,rgba(255,66,109,.2),rgba(67,228,208,.09)) !important; border:1px solid rgba(255,66,109,.3); }
+body.red-light .ant-menu-item-active, body.red-light .ant-menu-item:hover, body.red-light .ant-menu-submenu-title:hover { color:#62e8d8; background:rgba(67,228,208,.08); }
+body.red-light .ant-btn-primary { color:#fff; border-color:transparent; background:linear-gradient(110deg,#ed315e,#ff5c91 55%,#25cdbd); box-shadow:0 8px 22px rgba(255,55,104,.2); }
+body.red-light .ant-input, body.red-light .ant-select-selection, body.red-light .ant-input-number, body.red-light .ant-picker { color:#fff1f5; background:#17131b; border-color:rgba(255,91,132,.42); }
