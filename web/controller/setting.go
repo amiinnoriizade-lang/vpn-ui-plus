@@ -39,13 +39,6 @@ func NewSettingController(g *gin.RouterGroup) *SettingController {
 
 // initRouter sets up the routes for settings management.
 func (a *SettingController) initRouter(g *gin.RouterGroup) {
-	// Panel-to-panel bearer tokens are part of Security settings, but their API
-	// lives outside /setting so delegated settings permissions cannot mint
-	// super-admin credentials. bootstrap-owner is narrowly available to the
-	// original oldest account only when no super-admin exists; list/create/revoke
-	// remain protected by requireSuperAdmin inside the token controller.
-	(&PanelAPITokenController{}).initRouter(g.Group("/api/security/tokens"))
-
 	// defaultSettings is deliberately OUTSIDE the permission gate below, on its own
 	// group so the exemption cannot be undone by moving a line.
 	//
