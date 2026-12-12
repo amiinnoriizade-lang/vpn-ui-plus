@@ -17,7 +17,7 @@ UNIT_FALLBACK="vpn-ui"
 # ($DEST install-menu), never curled from the repo's default branch: that would pin
 # a menu from a different release than the binary it drives.
 MENU="/usr/bin/vpn-ui"
-RELEASE_TAG="test-9489524"
+RELEASE_TAG="test-9c6645b"
 DL_URL="https://github.com/$REPO/releases/download/$RELEASE_TAG/$ASSET"
 # The panel keeps its SQLite DB next to the binary (exe dir). Backups go beside it.
 DB="$DEST_DIR/vpn-ui.db"
