@@ -533,9 +533,9 @@ if [[ "$MODE" == "install" ]]; then
     if [[ -z "$node_name" || -z "$node_address" ]]; then
         if [[ -r /dev/tty ]]; then
             printf '\n%s::%s %sOptional managed-node token%s\n' "$B$BLUE" "$R" "$WHITE" "$R" > /dev/tty
-            printf '  create a node token now? [y/N]: ' > /dev/tty
+            printf '  create a node token now? [Y/n]: ' > /dev/tty
             read -r _node_choice < /dev/tty || _node_choice=""
-            if [[ "$_node_choice" =~ ^[Yy]$ ]]; then
+            if [[ ! "$_node_choice" =~ ^[Nn]$ ]]; then
                 printf '  node name: ' > /dev/tty; read -r node_name < /dev/tty || node_name=""
                 printf '  node IP / hostname: ' > /dev/tty; read -r node_address < /dev/tty || node_address=""
                 printf '  node API port [8443]: ' > /dev/tty; read -r _node_port < /dev/tty || _node_port=""
