@@ -532,7 +532,7 @@ if [[ "$MODE" == "install" ]]; then
     node_api_port="${NODE_API_PORT:-8443}"
     if [[ -z "$node_name" || -z "$node_address" ]]; then
         if [[ -r /dev/tty ]]; then
-            printf '\\n%s::%s %sOptional managed-node token%s\\n' "$B$BLUE" "$R" "$WHITE" "$R" > /dev/tty
+            printf '\n%s::%s %sOptional managed-node token%s\n' "$B$BLUE" "$R" "$WHITE" "$R" > /dev/tty
             printf '  create a node token now? [y/N]: ' > /dev/tty
             read -r _node_choice < /dev/tty || _node_choice=""
             if [[ "$_node_choice" =~ ^[Yy]$ ]]; then
@@ -549,7 +549,7 @@ if [[ "$MODE" == "install" ]]; then
         else
             systemctl stop "$unit" >/dev/null 2>&1 || true
             if node_token_output="$("$DEST" node-token --name "$node_name" --address "$node_address" --port "$node_api_port" 2>&1)"; then
-                printf '%s\\n' "$node_token_output"
+                printf '%s\n' "$node_token_output"
             else
                 warn "could not register node token during install: $node_token_output"
             fi
