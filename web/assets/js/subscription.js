@@ -73,6 +73,20 @@
     try { return decodeURIComponent(value || ''); } catch (e) { return value || ''; }
   }
 
+  // Compact protocol wordmarks: recognizable abbreviations, not third-party trademarks.
+  function protocolLogo(protocol) {
+    const key = String(protocol || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const marks = {
+      vless: 'VL', vmess: 'VM', trojan: 'TR', shadowsocks: 'SS',
+      hysteria: 'HY', hysteria2: 'H2', tuic: 'TU', anytls: 'AT',
+      naiveproxy: 'NP', wireguard: 'WG', amneziawg: 'AWG',
+      l2tp: 'L2', l2tpipsec: 'L2+', openvpn: 'OVPN',
+      openconnect: 'OC', sstp: 'ST', ikev2: 'IKE', pptp: 'PT',
+      ssh: 'SSH', mtproto: 'MT', connection: 'VPN'
+    };
+    return marks[key] || (String(protocol || 'VPN').replace(/[^a-z0-9]/gi, '').slice(0, 3).toUpperCase() || 'VPN');
+  }
+
   // Every subscription entry becomes a readable protocol card. Credentials and
   // endpoint fields are extracted from the actual generated URI; absent values
   // are omitted rather than fabricated.
