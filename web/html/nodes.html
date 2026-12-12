@@ -34,9 +34,11 @@
         <a-form-item label="{{ i18n "pages.nodes.apiToken" }}" extra="{{ i18n "pages.nodes.apiTokenHelp" }}">
           <a-input-password v-model="form.apiToken" autocomplete="off" placeholder="vupn_..." />
         </a-form-item>
-        <a-button type="primary" block :loading="creating" :disabled="!form.name || !form.address" @click="createNode">
-          {{ i18n "pages.nodes.create" }}
-        </a-button>
+        <a-popconfirm title="{{ i18n "pages.nodes.confirmCreate" }}" @confirm="createNode">
+          <a-button type="primary" block :loading="creating" :disabled="!form.name || !form.address">
+            {{ i18n "pages.nodes.create" }}
+          </a-button>
+        </a-popconfirm>
       </a-form>
       <a-alert type="info" show-icon style="margin-top:14px"
         message="{{ i18n "pages.nodes.securityNote" }}" />
