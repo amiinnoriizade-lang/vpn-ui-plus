@@ -45,6 +45,14 @@ func SetLoginUser(c *gin.Context, user *model.User) {
 	c.Set(loginUserCtxKey, user)
 }
 
+// SetRequestLoginUser attaches a database-loaded principal to this request without
+// writing a browser session. It is used by bearer-token authentication.
+func SetRequestLoginUser(c *gin.Context, user *model.User) {
+	if user != nil {
+		c.Set(loginUserCtxKey, user)
+	}
+}
+
 // loginUserId returns the session's user id, or 0 when absent or unreadable.
 func loginUserId(c *gin.Context) int {
 	s := sessions.Default(c)
