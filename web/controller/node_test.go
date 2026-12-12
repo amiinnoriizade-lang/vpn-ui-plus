@@ -2,6 +2,9 @@ package controller
 
 import (
 	"crypto/tls"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -83,5 +86,46 @@ func TestNodeHeartbeatRequiresTLSAndRejectsSpoofedForwardedProto(t *testing.T) {
 	r.ServeHTTP(revokedResult, revoked)
 	if revokedResult.Code != http.StatusUnauthorized {
 		t.Fatalf("disabled node heartbeat status = %d; want %d", revokedResult.Code, http.StatusUnauthorized)
+	}
+}
+
+func TestCreateNodeAcceptsExistingTokenWithoutEchoingIt(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	initNodeControllerTestDB(t)
+
+	token := "vupn_" + strings.Repeat("b", 64)
+	body := `{"name":"existing-node","address":"node.example.test","apiPort":8443,"apiToken":"` + token + `"}`
+	r := gin.New()
+	r.POST("/nodes/create", (&NodeController{}).create)
+	req := httptest.NewRequest(http.MethodPost, "/nodes/create", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("create status = %d; body=%s", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), token) {
+		t.Fatal("server echoed the supplied plaintext token")
+	}
+
+	var node model.Node
+	if err := database.GetDB().Where("name = ?", "existing-node").First(&node).Error; err != nil {
+		t.Fatalf("load created node: %v", err)
+	}
+	sum := sha256.Sum256([]byte(token))
+	want := hex.EncodeToString(sum[:])
+	if node.TokenHash != want {
+		t.Fatalf("stored token hash = %q; want %q", node.TokenHash, want)
+	}
+
+	// The same credential cannot silently enroll a second node.
+	duplicate := httptest.NewRequest(http.MethodPost, "/nodes/create", strings.NewReader(
+		`{"name":"duplicate-node","address":"other.example.test","apiPort":8443,"apiToken":"`+token+`"}`,
+	))
+	duplicate.Header.Set("Content-Type", "application/json")
+	duplicateRec := httptest.NewRecorder()
+	r.ServeHTTP(duplicateRec, duplicate)
+	if duplicateRec.Code != http.StatusOK || !strings.Contains(duplicateRec.Body.String(), "already registered") {
+		t.Fatalf("duplicate token should be rejected; status=%d body=%s", duplicateRec.Code, duplicateRec.Body.String())
 	}
 }
