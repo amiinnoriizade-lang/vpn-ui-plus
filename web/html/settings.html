@@ -217,7 +217,7 @@
       serviceState: { available: null, name: 'vpn-ui', installed: false, enabled: false, active: false, unit: '', defaultUnit: '', exePath: '' },
       serviceSaving: false,
       nodeTokenForm: { name: '', address: '', apiPort: 8443 },
-      nodeTokens: { loading: false, items: [], issued: '' },
+      nodeTokens: { loading: false, items: [], issued: '', error: '' },
       serviceLog: '',
       serviceLogLoading: false,
       serviceLogAuto: false,
@@ -403,12 +403,14 @@
       },
       async loadSecurityNodeTokens() {
         this.nodeTokens.loading = true;
+        this.nodeTokens.error = '';
         try {
           const msg = await HttpUtil.get('/panel/api/nodes/list');
           if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Unable to load registered nodes');
           this.nodeTokens.items = Array.isArray(msg.obj) ? msg.obj : [];
         } catch (e) {
-          this.$message.error((e && e.message) || 'Unable to load registered nodes');
+          this.nodeTokens.error = (e && e.message) || 'Unable to load registered nodes';
+          this.$message.error(this.nodeTokens.error);
         } finally {
           this.nodeTokens.loading = false;
         }
@@ -422,15 +424,20 @@
           return;
         }
         this.nodeTokens.loading = true;
+        this.nodeTokens.error = '';
+        this.nodeTokens.issued = '';
         try {
           const msg = await HttpUtil.post('/panel/api/nodes/create', { name, address, apiPort });
-          if (!msg || !msg.success || !msg.obj || !msg.obj.token) throw new Error((msg && msg.msg) || 'Node token creation failed');
+          if (!msg || !msg.success || !msg.obj || typeof msg.obj.token !== 'string' || !msg.obj.token.startsWith('vupn_')) {
+            throw new Error((msg && msg.msg) || 'The server did not return a node API token. Check super-admin permission and server logs.');
+          }
           this.nodeTokens.issued = msg.obj.token;
           this.nodeTokenForm = { name: '', address: '', apiPort: 8443 };
           this.$message.success('{{ i18n "pages.settings.security.nodeTokenShownOnce" }}');
           await this.loadSecurityNodeTokens();
         } catch (e) {
-          this.$message.error((e && e.message) || 'Node token creation failed');
+          this.nodeTokens.error = (e && e.message) || 'Node token creation failed';
+          this.$message.error(this.nodeTokens.error);
         } finally {
           this.nodeTokens.loading = false;
         }
