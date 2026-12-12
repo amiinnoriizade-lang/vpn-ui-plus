@@ -1,4 +1,5 @@
 name: Node control-plane branch checks
+# Runs the complete Go test suite for the isolated AMIN panel-to-panel implementation.
 
 on:
   push:
