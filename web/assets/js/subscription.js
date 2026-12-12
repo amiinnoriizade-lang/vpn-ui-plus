@@ -140,6 +140,7 @@
           card.name = (remark || card.protocol).replace(/[-_\s]+(?:L2TP\/IPsec|OpenVPN|OpenConnect|SSTP|IKEv2|PPTP)\b.*$/i, '').trim() || card.protocol;
           add('Username', vpnField('user') || user || params.get('username'));
           add('Password', vpnField('pass') || pass || params.get('password'));
+          add('IPsec', vpnField('ipsec'));
           add('IPsec PSK', vpnField('psk') || params.get('psk') || params.get('secret'));
           add('Authentication', params.get('auth'));
           add('Certificate', params.get('cert'));
@@ -185,8 +186,8 @@
           addQuery(params, 'obfs-password', 'Obfuscation password');
         }
       }
-      add('Server', card.host);
-      add('Port', card.port);
+      add('Server address', card.host);
+      add('Server port', card.port);
       if (remark && !vpnMatch && !card.credentialProfile) add('Profile / Account', remark);
       if (!card.name) card.name = remark || card.protocol;
       return card;
