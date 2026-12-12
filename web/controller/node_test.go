@@ -109,7 +109,9 @@ func TestCreateNodeIssuesOneTimeTokenWhenNoTokenSupplied(t *testing.T) {
 		Success bool `json:"success"`
 		Obj struct {
 			Token string `json:"token"`
-			Node model.Node `json:"node"`
+			Node struct {
+				ID uint `json:"id"`
+			} `json:"node"`
 		} `json:"obj"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
@@ -121,17 +123,21 @@ func TestCreateNodeIssuesOneTimeTokenWhenNoTokenSupplied(t *testing.T) {
 	if len(response.Obj.Token) != 69 || !strings.HasPrefix(response.Obj.Token, "vupn_") {
 		t.Fatalf("invalid one-time token returned: %q", response.Obj.Token)
 	}
-	if response.Obj.Node.ID == 0 || response.Obj.Node.TokenHash == "" {
-		t.Fatalf("node record was not persisted: %+v", response.Obj.Node)
+	if response.Obj.Node.ID == 0 {
+		t.Fatal("created node ID was not returned")
 	}
-	if response.Obj.Node.TokenHash != tokenDigest(response.Obj.Token) {
+	if strings.Contains(rec.Body.String(), "TokenHash") || strings.Contains(rec.Body.String(), tokenDigest(response.Obj.Token)) {
+		t.Fatal("token digest must not be exposed in the API response")
+	}
+
+	var stored model.Node
+	if err := database.GetDB().First(&stored, response.Obj.Node.ID).Error; err != nil {
+		t.Fatalf("load persisted node: %v", err)
+	}
+	if stored.TokenHash != tokenDigest(response.Obj.Token) {
 		t.Fatal("persisted token digest does not match the one-time token")
 	}
-	if strings.Contains(rec.Body.String(), response.Obj.Node.TokenHash) == false {
-		// The node record contains the digest; it must never contain the plaintext.
-		t.Fatal("response omitted the persisted node record digest")
-	}
-	if strings.Contains(response.Obj.Node.TokenHash, response.Obj.Token) {
+	if strings.Contains(stored.TokenHash, response.Obj.Token) {
 		t.Fatal("plaintext token was persisted")
 	}
 }
