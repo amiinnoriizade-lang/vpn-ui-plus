@@ -77,7 +77,7 @@
   // endpoint fields are extracted from the actual generated URI; absent values
   // are omitted rather than fabricated.
   function parseConnectionCard(link, idx) {
-    const card = { key: link + ':' + idx, link, protocol: 'Connection', host: '', port: '', fields: [], credentialProfile: false, importable: true };
+    const card = { key: link + ':' + idx, index: idx, qrId: 'connection-qr-' + idx, link, protocol: 'Connection', host: '', port: '', fields: [], credentialProfile: false, importable: true };
     const add = (label, value) => {
       if (value !== undefined && value !== null && String(value).trim() !== '') {
         card.fields.push({ label, value: String(value) });
@@ -264,6 +264,7 @@
       if (sj) this.app.subJsonUrl = sj;
       if (sc) this.app.subClashUrl = sc;
       drawQR(this.app.subUrl);
+      this.$nextTick(() => this.drawConnectionQRs());
       try {
         const elJson = document.getElementById('qrcode-subjson');
         if (elJson && this.app.subJsonUrl) {
@@ -319,6 +320,20 @@
       }
     },
     methods: {
+      drawConnectionQRs() {
+        this.connectionCards.forEach(card => {
+          if (!card.importable || !card.link) return;
+          const canvas = document.getElementById(card.qrId);
+          if (!canvas) return;
+          try { new QRious({ element: canvas, value: card.link, size: 164, level: 'M' }); }
+          catch (e) { canvas.hidden = true; }
+        });
+      },
+      copyAccount(card) {
+        const lines = [card.protocol + (card.name ? ' - ' + card.name : '')];
+        (card.fields || []).forEach(field => lines.push(field.label + ': ' + field.value));
+        copy(lines.join('\n'));
+      },
       renderLink,
       copy,
       open,
