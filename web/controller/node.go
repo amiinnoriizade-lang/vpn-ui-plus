@@ -25,6 +25,7 @@ type nodeCreateForm struct {
 	Name    string `json:"name" form:"name" binding:"required"`
 	Address string `json:"address" form:"address" binding:"required"`
 	APIPort uint16 `json:"apiPort" form:"apiPort"`
+	Token   string `json:"apiToken" form:"apiToken"`
 }
 
 type nodeHeartbeat struct {
@@ -101,9 +102,34 @@ func (a *NodeController) create(c *gin.Context) {
 	if form.APIPort == 0 {
 		form.APIPort = 8443
 	}
-	token, digest, err := newNodeToken()
-	if err != nil {
+	// A token may be supplied by an already-installed node, or issued here for
+	// first-time enrollment. Only its SHA-256 digest is persisted on the Master.
+	token := strings.TrimSpace(form.Token)
+	if token == "" {
+		var err error
+		token, _, err = newNodeToken()
+		if err != nil {
+			jsonMsg(c, "Create node", err)
+			return
+		}
+	} else {
+		if len(token) != 69 || !strings.HasPrefix(token, "vupn_") {
+			jsonMsg(c, "Create node", errors.New("invalid API token format; expected a vupn_ token"))
+			return
+		}
+		if _, err := hex.DecodeString(strings.TrimPrefix(token, "vupn_")); err != nil {
+			jsonMsg(c, "Create node", errors.New("invalid API token format; token suffix must be hexadecimal"))
+			return
+		}
+	}
+	digest := tokenDigest(token)
+	var existing int64
+	if err := database.GetDB().Model(&model.Node{}).Where("token_hash = ?", digest).Count(&existing).Error; err != nil {
 		jsonMsg(c, "Create node", err)
+		return
+	}
+	if existing > 0 {
+		jsonMsg(c, "Create node", errors.New("this API token is already registered to another node"))
 		return
 	}
 	node := model.Node{Name: form.Name, Address: form.Address, APIPort: form.APIPort, TokenHash: digest, Enabled: true, Status: "offline"}
@@ -111,9 +137,13 @@ func (a *NodeController) create(c *gin.Context) {
 		jsonMsg(c, "Create node", err)
 		return
 	}
-	// Plaintext token is returned exactly once. It is not stored, logged or included
-	// in subsequent list responses.
-	jsonObj(c, gin.H{"node": node, "token": token}, nil)
+	// If generated here, plaintext is returned once so it can be installed on
+	// the remote node. If supplied, it is never echoed back to the browser.
+	result := gin.H{"node": node}
+	if strings.TrimSpace(form.Token) == "" {
+		result["token"] = token
+	}
+	jsonObj(c, result, nil)
 }
 
 func (a *NodeController) rotate(c *gin.Context) {
