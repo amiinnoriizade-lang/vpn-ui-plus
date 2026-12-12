@@ -511,6 +511,130 @@
     .subscription-page .sub-config-btn { color:#fff !important; background:linear-gradient(110deg,#c91f4b,#ed4779 55%,#159f95) !important; border:1px solid rgba(255,255,255,.12) !important; }
     .subscription-page .ant-btn-primary { color:#fff !important; background:linear-gradient(110deg,#e52b5d,#ff6797 55%,#20c7b7) !important; }
     .subscription-page .ant-divider { color:#ff9ab7 !important; }
+
+    /* Red Light: explicit high-contrast subscription palette.
+       Keep the page readable even where older page-local rules set legacy colors. */
+    body.red-light .subscription-page,
+    .red-light .subscription-page {
+        --vup-ink:#fff1f5;
+        --vup-muted:#e0bac8;
+        color:#fff1f5 !important;
+        background:
+          radial-gradient(ellipse at 12% 0%,rgba(255,45,91,.18),transparent 38%),
+          radial-gradient(ellipse at 92% 18%,rgba(255,35,125,.14),transparent 34%),
+          linear-gradient(145deg,#09090d 0%,#171018 55%,#211019 100%) !important;
+        background-attachment:fixed !important;
+    }
+    body.red-light .subscription-page .ant-card.subscription-card,
+    .red-light .subscription-page .ant-card.subscription-card {
+        color:#fff1f5 !important;
+        background:linear-gradient(145deg,#17131a,#211720) !important;
+        border:1px solid rgba(255,74,112,.58) !important;
+        box-shadow:0 18px 48px rgba(0,0,0,.42),0 0 22px rgba(255,42,91,.12) !important;
+    }
+    body.red-light .subscription-page .ant-card-head,
+    .red-light .subscription-page .ant-card-head {
+        background:linear-gradient(100deg,#24131b,#211622) !important;
+        border-bottom:1px solid rgba(255,91,125,.28) !important;
+    }
+    body.red-light .subscription-page .ant-card-head-title,
+    body.red-light .subscription-page .sub-section-heading,
+    body.red-light .subscription-page .sub-detail-head strong,
+    body.red-light .subscription-page .sub-link-head strong,
+    body.red-light .subscription-page .ant-typography,
+    body.red-light .subscription-page label,
+    .red-light .subscription-page .ant-card-head-title,
+    .red-light .subscription-page .sub-section-heading,
+    .red-light .subscription-page .sub-detail-head strong,
+    .red-light .subscription-page .sub-link-head strong,
+    .red-light .subscription-page .ant-typography,
+    .red-light .subscription-page label { color:#fff1f5 !important; }
+    body.red-light .subscription-page .sub-section-heading small,
+    body.red-light .subscription-page .sub-stat-card span,
+    body.red-light .subscription-page .sub-detail-field span,
+    body.red-light .subscription-page .ant-form-item-label > label,
+    .red-light .subscription-page .sub-section-heading small,
+    .red-light .subscription-page .sub-stat-card span,
+    .red-light .subscription-page .sub-detail-field span,
+    .red-light .subscription-page .ant-form-item-label > label { color:#e0bac8 !important; }
+    body.red-light .subscription-page .sub-stat-card,
+    body.red-light .subscription-page .sub-detail-card,
+    body.red-light .subscription-page .sub-link-card,
+    .red-light .subscription-page .sub-stat-card,
+    .red-light .subscription-page .sub-detail-card,
+    .red-light .subscription-page .sub-link-card {
+        color:#fff1f5 !important;
+        background:linear-gradient(145deg,#211720,#2a1822) !important;
+        border:1px solid rgba(255,91,125,.32) !important;
+        box-shadow:0 10px 24px rgba(0,0,0,.24) !important;
+    }
+    body.red-light .subscription-page .sub-stat-card strong,
+    body.red-light .subscription-page .sub-detail-field strong,
+    body.red-light .subscription-page .sub-detail-field,
+    .red-light .subscription-page .sub-stat-card strong,
+    .red-light .subscription-page .sub-detail-field strong,
+    .red-light .subscription-page .sub-detail-field { color:#fff1f5 !important; }
+    body.red-light .subscription-page .sub-detail-field,
+    .red-light .subscription-page .sub-detail-field {
+        background:#151018 !important;
+        border-color:rgba(255,91,125,.26) !important;
+    }
+    body.red-light .subscription-page .ant-descriptions-view,
+    .red-light .subscription-page .ant-descriptions-view {
+        background:#17131a !important;
+        border-color:rgba(255,91,125,.3) !important;
+    }
+    body.red-light .subscription-page .ant-descriptions-item-label,
+    .red-light .subscription-page .ant-descriptions-item-label {
+        color:#f3cbd7 !important;
+        background:#251720 !important;
+        border-color:rgba(255,91,125,.24) !important;
+    }
+    body.red-light .subscription-page .ant-descriptions-item-content,
+    .red-light .subscription-page .ant-descriptions-item-content {
+        color:#fff1f5 !important;
+        background:#17131a !important;
+        border-color:rgba(255,91,125,.24) !important;
+    }
+    body.red-light .subscription-page .subscription-link-box,
+    .red-light .subscription-page .subscription-link-box {
+        color:#f7eaf0 !important;
+        background:#100d12 !important;
+        border:1px solid rgba(255,91,125,.35) !important;
+    }
+    body.red-light .subscription-page .sub-config-btn,
+    .red-light .subscription-page .sub-config-btn {
+        color:#fff1f5 !important;
+        background:#2a1822 !important;
+        border:1px solid rgba(255,91,125,.42) !important;
+    }
+    body.red-light .subscription-page .ant-input,
+    body.red-light .subscription-page .ant-select-selection,
+    .red-light .subscription-page .ant-input,
+    .red-light .subscription-page .ant-select-selection {
+        color:#fff1f5 !important;
+        background:#120f14 !important;
+        border-color:rgba(255,91,125,.42) !important;
+    }
+    body.red-light .subscription-page .ant-input::placeholder,
+    .red-light .subscription-page .ant-input::placeholder { color:#c39aa9 !important; }
+    body.red-light .subscription-page .ant-divider,
+    .red-light .subscription-page .ant-divider { color:#e0bac8 !important; border-color:rgba(255,91,125,.25) !important; }
+    body.red-light .subscription-page .ant-tag,
+    .red-light .subscription-page .ant-tag { color:#ffe5ed !important; background:#321923 !important; border-color:#743044 !important; }
+    body.red-light .subscription-page .ant-btn-primary,
+    .red-light .subscription-page .ant-btn-primary {
+        color:#fff !important;
+        background:linear-gradient(110deg,#c91f4b,#ed426b) !important;
+        border-color:#ed426b !important;
+    }
+    body.red-light .subscription-page a,
+    .red-light .subscription-page a { color:#ff8eaa !important; }
+    @media (prefers-reduced-motion: reduce) {
+        body.red-light .subscription-page *,
+        .red-light .subscription-page * { animation:none !important; transition:none !important; }
+    }
+
 </style>
 {{ template "page/head_end" .}}
 
