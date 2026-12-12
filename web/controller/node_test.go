@@ -4,7 +4,6 @@ import (
 	"crypto/tls"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
