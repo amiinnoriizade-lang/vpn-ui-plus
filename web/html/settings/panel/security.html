@@ -43,7 +43,7 @@
 
     <a-collapse-panel key="3" header='{{ i18n "pages.settings.security.nodeApiTokens" }}'>
         <a-alert type="info" show-icon message='{{ i18n "pages.settings.security.nodeApiTokensDesc" }}' />
-        <p style="margin:10px 0 0;color:var(--text-2,#657653);font-size:13px">برای دریافت توکن، نام نود، IP یا دامنه همان سرور و پورت Agent را وارد کنید؛ سپس «ساخت توکن نود» را بزنید. توکن فقط یک‌بار نمایش داده می‌شود.</p>
+        <p style="margin:10px 0 0;color:var(--text-2,#657653);font-size:13px">{{ i18n "pages.settings.security.nodeApiTokenHelp" }}</p>
         <a-alert v-if="nodeTokens.error" type="error" show-icon :message="nodeTokens.error" style="margin-top:12px" />
         <div class="node-token-manager" style="display:block!important;margin-top:14px;padding:14px;border:1px solid rgba(120,160,210,.35);border-radius:10px">
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end">
