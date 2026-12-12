@@ -199,6 +199,7 @@
       themeSwitcher,
       pageTitle: '{{ i18n "menu.settings"}}',
       pageClass: 'settings-page',
+      isSuperAdmin: {{ .perms.superAdmin }},
       // The caller's own 2FA state, rendered server-side. Not part of allSetting:
       // 2FA is per-admin now, and the settings blob goes to every logged-in admin.
       twoFactorEnable: {{ .two_factor }},
@@ -434,7 +435,7 @@
           this.nodeTokens.issued = msg.obj.token;
           this.nodeTokenForm = { name: '', address: '', apiPort: 8443 };
           this.$message.success('{{ i18n "pages.settings.security.nodeTokenShownOnce" }}');
-          await this.loadSecurityNodeTokens();
+          if (this.isSuperAdmin) await this.loadSecurityNodeTokens();
         } catch (e) {
           this.nodeTokens.error = (e && e.message) || 'Node token creation failed';
           this.$message.error(this.nodeTokens.error);
