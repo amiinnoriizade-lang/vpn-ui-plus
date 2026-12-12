@@ -101,8 +101,7 @@
     return icons[key] || 'api';
   }
 
- Credentials and
-  // endpoint fields are extracted from the actual generated URI; absent values
+ // Credentials and endpoint fields are extracted from the actual generated URI; absent values
   // are omitted rather than fabricated.
   function parseConnectionCard(link, idx) {
     const card = { key: link + ':' + idx, index: idx, qrId: 'connection-qr-' + idx, link, protocol: 'Connection', host: '', port: '', fields: [], credentialProfile: false, importable: true };
