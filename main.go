@@ -2868,8 +2868,8 @@ func main() {
 			fmt.Fprintln(os.Stderr, "node-token:", err)
 			os.Exit(1)
 		}
-		fmt.Printf("Registered node: %s (%s:%d)\\n", node.Name, node.Address, node.APIPort)
-		fmt.Printf("Node API token (shown once): %s\\n", token)
+		fmt.Printf("Registered node: %s (%s:%d)\n", node.Name, node.Address, node.APIPort)
+		fmt.Printf("Node API token (shown once): %s\n", token)
 		return
 	}
 
