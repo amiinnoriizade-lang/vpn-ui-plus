@@ -95,6 +95,7 @@
 {{template "component/aThemeSwitch" .}}
 
 <script>
+  const nodeApiBase = '{{ .base_path }}panel/api/nodes';
   const app = new Vue({
     delimiters: ['[[', ']]'],
     mixins: [MediaQueryMixin],
@@ -116,7 +117,7 @@
       async loadNodes() {
         this.loading = true;
         try {
-          const msg = await HttpUtil.get('/panel/api/nodes/list');
+          const msg = await HttpUtil.get(nodeApiBase + '/list');
           if (msg && msg.success) this.nodes = msg.obj || [];
           else this.$message.error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
         } catch (e) {
@@ -126,7 +127,7 @@
       async createNode() {
         this.creating = true;
         try {
-          const msg = await HttpUtil.post('/panel/api/nodes/create', this.form);
+          const msg = await HttpUtil.post(nodeApiBase + '/create', this.form);
           if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
           this.issuedToken = msg.obj.token || '';
           this.form = { name: '', address: '', apiPort: 8443, apiToken: '' };
@@ -138,7 +139,7 @@
       async testConnection(node) {
         this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id] || {}, { testing: true, error: '', health: null }));
         try {
-          const msg = await HttpUtil.get('/panel/api/nodes/test/' + node.id);
+          const msg = await HttpUtil.get(nodeApiBase + '/test/' + node.id);
           if (!msg || !msg.success || !msg.obj) throw new Error((msg && msg.msg) || 'Node connection test failed');
           this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id], { testing: false, health: msg.obj, error: '' }));
           this.$message.success('Node connection successful');
@@ -150,7 +151,7 @@
       async loadNodeInbounds(node) {
         this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id] || {}, { loadingInbounds: true, error: '' }));
         try {
-          const msg = await HttpUtil.get('/panel/api/nodes/inbounds/' + node.id);
+          const msg = await HttpUtil.get(nodeApiBase + '/inbounds/' + node.id);
           if (!msg || !msg.success || !Array.isArray(msg.obj)) throw new Error((msg && msg.msg) || 'Could not load remote inbounds');
           this.$set(this.nodeDiagnostics, node.id, Object.assign({}, this.nodeDiagnostics[node.id], { loadingInbounds: false, inbounds: msg.obj }));
         } catch (e) {
@@ -160,7 +161,7 @@
       },
       async rotateToken(node) {
         try {
-          const msg = await HttpUtil.post('/panel/api/nodes/rotate/' + node.id);
+          const msg = await HttpUtil.post(nodeApiBase + '/rotate/' + node.id);
           if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
           this.issuedToken = msg.obj.token;
           this.$message.success('{{ i18n "pages.nodes.rotated" }}');
@@ -169,7 +170,7 @@
       },
       async revokeNode(node) {
         try {
-          const msg = await HttpUtil.post('/panel/api/nodes/revoke/' + node.id);
+          const msg = await HttpUtil.post(nodeApiBase + '/revoke/' + node.id);
           if (!msg || !msg.success) throw new Error((msg && msg.msg) || '{{ i18n "somethingWentWrong" }}');
           this.issuedToken = '';
           this.$message.success('{{ i18n "pages.nodes.revoked" }}');
