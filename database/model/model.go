@@ -400,6 +400,9 @@ type Node struct {
 	BasePath      string    `json:"basePath" gorm:"size:255;not null;default:/"`
 	AllowPrivate  bool      `json:"allowPrivate" gorm:"not null;default:false"`
 	TLSVerify     bool      `json:"tlsVerify" gorm:"not null;default:true"`
+	ConnectionOutbound string `json:"connectionOutbound" gorm:"size:64;not null;default:direct"`
+	InboundImport string `json:"inboundImport" gorm:"size:16;not null;default:all"`
+	SelectedInboundIDs string `json:"selectedInboundIds" gorm:"type:text"`
 	TokenHash     string    `json:"-" gorm:"size:64;uniqueIndex"`
 	APIToken      string    `json:"-" gorm:"size:256"`
 	Enabled       bool      `json:"enabled" gorm:"not null;default:true;index"`
