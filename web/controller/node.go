@@ -172,7 +172,7 @@ func (a *NodeController) create(c *gin.Context) {
 	if encErr != nil { jsonMsg(c, "Create node", encErr); return }
 	tlsVerify := true
 	if form.TLSVerify != nil { tlsVerify = *form.TLSVerify }
-	node := model.Node{Name: form.Name, Remark: form.Remark, Scheme: form.Scheme, Address: form.Address, APIPort: form.APIPort, BasePath: form.BasePath, AllowPrivate: form.AllowPrivate, TLSVerify: tlsVerify, TokenHash: digest, APIToken: encryptedToken, Enabled: true, Status: "offline"}
+	node := model.Node{Name: form.Name, Remark: form.Remark, Scheme: form.Scheme, Address: form.Address, APIPort: form.APIPort, BasePath: form.BasePath, AllowPrivate: form.AllowPrivate, TLSVerify: tlsVerify, TokenHash: digest, APIToken: encryptedToken, Enabled: form.Enabled == nil || *form.Enabled, Status: "offline"}
 	if err := database.GetDB().Create(&node).Error; err != nil {
 		jsonMsg(c, "Create node", err)
 		return
