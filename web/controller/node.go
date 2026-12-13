@@ -96,7 +96,7 @@ func tokenDigest(token string) string {
 	if err != nil {
 		return "", nil, err
 	}
-	node := &model.Node{Name: name, Address: address, APIPort: apiPort, TokenHash: digest, Enabled: form.Enabled == nil || *form.Enabled, Status: "offline"}
+	node := &model.Node{Name: name, Address: address, APIPort: apiPort, Scheme: "https", BasePath: "/", TLSVerify: true, TokenHash: digest, Enabled: true, Status: "offline"}
 	if err := database.GetDB().Create(node).Error; err != nil {
 		return "", nil, err
 	}
