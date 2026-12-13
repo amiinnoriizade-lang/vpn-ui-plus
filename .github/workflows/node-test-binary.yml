@@ -59,6 +59,7 @@ jobs:
       - name: Verify executable
         run: |
           set -eux
+          echo "Building source commit: $GITHUB_SHA"
           test -s build/out/vpn-ui-amd64
           file build/out/vpn-ui-amd64
           file build/out/vpn-ui-amd64 | grep -q ELF
