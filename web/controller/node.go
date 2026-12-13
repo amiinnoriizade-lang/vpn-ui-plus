@@ -76,6 +76,25 @@ func newNodeToken() (string, string, error) {
 	return token, hex.EncodeToString(sum[:]), nil
 }
 
+func validateNodeAddress(host string, allowPrivate bool) error {
+	host = strings.TrimSpace(host)
+	if host == "" || strings.ContainsAny(host, " /\\\\") { return errors.New("invalid node host") }
+	var ips []net.IP
+	if ip := net.ParseIP(host); ip != nil { ips = []net.IP{ip} } else {
+		resolved, err := net.LookupIP(host)
+		if err != nil || len(resolved) == 0 { return errors.New("node hostname could not be resolved") }
+		ips = resolved
+	}
+	if !allowPrivate {
+		for _, ip := range ips {
+			if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast() {
+				return errors.New("private or local node addresses are blocked; enable Allow private address only for a trusted network")
+			}
+		}
+	}
+	return nil
+}
+
 func tokenDigest(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:])
@@ -146,6 +165,7 @@ func (a *NodeController) create(c *gin.Context) {
 		jsonMsg(c, "Create node", errors.New("address must be an IP address or hostname"))
 		return
 	}
+	if err := validateNodeAddress(form.Address, form.AllowPrivate); err != nil { jsonMsg(c, "Create node", err); return }
 	if form.APIPort == 0 {
 		form.APIPort = 8443
 	}
@@ -265,6 +285,7 @@ func (a *NodeController) remoteRequest(node *model.Node, path string) ([]byte, i
 	if node == nil || !node.Enabled || node.Address == "" || node.APIPort == 0 {
 		return nil, 0, errors.New("node is disabled or has invalid connection details")
 	}
+	if err := validateNodeAddress(node.Address, node.AllowPrivate); err != nil { return nil, 0, err }
 	host := net.JoinHostPort(node.Address, strconv.Itoa(int(node.APIPort)))
 	basePath := strings.TrimRight(node.BasePath, "/")
 	target := url.URL{Scheme: "https", Host: host, Path: basePath + path}
@@ -320,6 +341,7 @@ func (a *NodeController) testDraftConnection(c *gin.Context) {
 	if err := c.ShouldBindJSON(&form); err != nil { jsonMsg(c, "Test node connection", errors.New("invalid node details")); return }
 	host := strings.TrimSpace(form.Address)
 	if host == "" || form.APIPort == 0 { jsonMsg(c, "Test node connection", errors.New("enter host and port")); return }
+	if err := validateNodeAddress(host, form.AllowPrivate); err != nil { jsonMsg(c, "Test node connection", err); return }
 	token := strings.TrimSpace(form.Token)
 	if len(token) != 73 || !strings.HasPrefix(token, "amin_api_") { jsonMsg(c, "Test node connection", errors.New("enter the remote panel API token")); return }
 	base := "/" + strings.Trim(strings.TrimSpace(form.BasePath), "/")
