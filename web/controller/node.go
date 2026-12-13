@@ -34,7 +34,7 @@ type nodeCreateForm struct {
 	BasePath string `json:"basePath" form:"basePath"`
 	AllowPrivate bool `json:"allowPrivate" form:"allowPrivate"`
 	TLSVerify *bool `json:"tlsVerify" form:"tlsVerify"`
-	Enabled bool `json:"enabled" form:"enabled"`
+	Enabled *bool `json:"enabled" form:"enabled"`
 	Token string `json:"apiToken" form:"apiToken"`
 }
 
@@ -51,6 +51,7 @@ func (a *NodeController) initRouter(root, api *gin.RouterGroup) {
 	admin.Use(requireSuperAdmin())
 	admin.GET("/list", a.list)
 	admin.GET("/test/:id", a.testConnection)
+	admin.POST("/test-draft", a.testDraftConnection)
 	admin.GET("/inbounds/:id", a.remoteInbounds)
 	admin.POST("/create", a.create)
 	admin.POST("/rotate/:id", a.rotate)
@@ -95,7 +96,7 @@ func tokenDigest(token string) string {
 	if err != nil {
 		return "", nil, err
 	}
-	node := &model.Node{Name: name, Address: address, APIPort: apiPort, TokenHash: digest, Enabled: true, Status: "offline"}
+	node := &model.Node{Name: name, Address: address, APIPort: apiPort, TokenHash: digest, Enabled: form.Enabled == nil || *form.Enabled, Status: "offline"}
 	if err := database.GetDB().Create(node).Error; err != nil {
 		return "", nil, err
 	}
@@ -300,6 +301,27 @@ func (a *NodeController) getEnabledNode(id string) (*model.Node, error) {
 		return nil, errors.New("node not found or disabled")
 	}
 	return &node, nil
+}
+
+func (a *NodeController) testDraftConnection(c *gin.Context) {
+	var form nodeCreateForm
+	if err := c.ShouldBindJSON(&form); err != nil { jsonMsg(c, "Test node connection", errors.New("invalid node details")); return }
+	host := strings.TrimSpace(form.Address)
+	if host == "" || form.APIPort == 0 { jsonMsg(c, "Test node connection", errors.New("enter host and port")); return }
+	token := strings.TrimSpace(form.Token)
+	if len(token) != 73 || !strings.HasPrefix(token, "amin_api_") { jsonMsg(c, "Test node connection", errors.New("enter the remote panel API token")); return }
+	base := "/" + strings.Trim(strings.TrimSpace(form.BasePath), "/")
+	if base == "/" { base = "" }
+	target := url.URL{Scheme:"https", Host:net.JoinHostPort(host,strconv.Itoa(int(form.APIPort))), Path:base+"/panel/api/inbounds/list"}
+	req, err := http.NewRequest(http.MethodGet,target.String(),nil); if err != nil { jsonMsg(c,"Test node connection",err); return }
+	req.Header.Set("Authorization","Bearer "+token); req.Header.Set("Accept","application/json")
+	verify := form.TLSVerify == nil || *form.TLSVerify
+	client := &http.Client{Timeout:8*time.Second, Transport:&http.Transport{TLSClientConfig:&tls.Config{MinVersion:tls.VersionTLS12,InsecureSkipVerify:!verify}}, CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+	resp, err := client.Do(req); if err != nil { jsonMsg(c,"Test node connection",err); return }; defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body,2<<20)); if err != nil { jsonMsg(c,"Test node connection",err); return }
+	var payload map[string]any
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 || json.Unmarshal(body,&payload)!=nil || payload["success"]!=true { jsonMsg(c,"Test node connection",fmt.Errorf("remote panel API check failed (HTTP %d)",resp.StatusCode)); return }
+	jsonObj(c,gin.H{"reachable":true,"inbounds":payload["obj"]},nil)
 }
 
 func (a *NodeController) testConnection(c *gin.Context) {
