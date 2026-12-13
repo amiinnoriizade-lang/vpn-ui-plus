@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"crypto/sha256"
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"encoding/json"
@@ -25,10 +26,16 @@ import (
 )
 
 type nodeCreateForm struct {
-	Name    string `json:"name" form:"name" binding:"required"`
+	Name string `json:"name" form:"name" binding:"required"`
+	Remark string `json:"remark" form:"remark"`
+	Scheme string `json:"scheme" form:"scheme"`
 	Address string `json:"address" form:"address" binding:"required"`
 	APIPort uint16 `json:"apiPort" form:"apiPort"`
-	Token   string `json:"apiToken" form:"apiToken"`
+	BasePath string `json:"basePath" form:"basePath"`
+	AllowPrivate bool `json:"allowPrivate" form:"allowPrivate"`
+	TLSVerify *bool `json:"tlsVerify" form:"tlsVerify"`
+	Enabled bool `json:"enabled" form:"enabled"`
+	Token string `json:"apiToken" form:"apiToken"`
 }
 
 type nodeHeartbeat struct {
@@ -119,7 +126,14 @@ func (a *NodeController) create(c *gin.Context) {
 		return
 	}
 	form.Name = strings.TrimSpace(form.Name)
+	form.Remark = strings.TrimSpace(form.Remark)
 	form.Address = strings.TrimSpace(form.Address)
+	form.Scheme = strings.ToLower(strings.TrimSpace(form.Scheme))
+	if form.Scheme == "" { form.Scheme = "https" }
+	if form.Scheme != "https" && form.Scheme != "http" { jsonMsg(c, "Create node", errors.New("scheme must be http or https")); return }
+	form.BasePath = "/" + strings.Trim(strings.TrimSpace(form.BasePath), "/")
+	if form.BasePath == "/" { form.BasePath = "" }
+	if form.Scheme == "http" { jsonMsg(c, "Create node", errors.New("HTTP is not supported for bearer-token connections; use HTTPS")); return }
 	if len(form.Name) < 2 || len(form.Name) > 120 || len(form.Address) > 255 || strings.Contains(form.Address, "://") {
 		jsonMsg(c, "Create node", errors.New("invalid name or host"))
 		return
@@ -155,7 +169,9 @@ func (a *NodeController) create(c *gin.Context) {
 	}
 	encryptedToken, encErr := encryptRemotePanelToken(token)
 	if encErr != nil { jsonMsg(c, "Create node", encErr); return }
-	node := model.Node{Name: form.Name, Address: form.Address, APIPort: form.APIPort, TokenHash: digest, APIToken: encryptedToken, Enabled: true, Status: "offline"}
+	tlsVerify := true
+	if form.TLSVerify != nil { tlsVerify = *form.TLSVerify }
+	node := model.Node{Name: form.Name, Remark: form.Remark, Scheme: form.Scheme, Address: form.Address, APIPort: form.APIPort, BasePath: form.BasePath, AllowPrivate: form.AllowPrivate, TLSVerify: tlsVerify, TokenHash: digest, APIToken: encryptedToken, Enabled: true, Status: "offline"}
 	if err := database.GetDB().Create(&node).Error; err != nil {
 		jsonMsg(c, "Create node", err)
 		return
@@ -237,7 +253,8 @@ func (a *NodeController) remoteRequest(node *model.Node, path string) ([]byte, i
 		return nil, 0, errors.New("node is disabled or has invalid connection details")
 	}
 	host := net.JoinHostPort(node.Address, strconv.Itoa(int(node.APIPort)))
-	target := url.URL{Scheme: "https", Host: host, Path: path}
+	basePath := strings.TrimRight(node.BasePath, "/")
+	target := url.URL{Scheme: "https", Host: host, Path: basePath + path}
 	req, err := http.NewRequest(http.MethodGet, target.String(), nil)
 	if err != nil {
 		return nil, 0, err
@@ -250,7 +267,9 @@ func (a *NodeController) remoteRequest(node *model.Node, path string) ([]byte, i
 	}
 	req.Header.Set("Authorization", "Bearer "+bearer)
 	req.Header.Set("Accept", "application/json")
+	transport := &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: !node.TLSVerify}}
 	client := &http.Client{
+		Transport: transport,
 		Timeout: 8 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
