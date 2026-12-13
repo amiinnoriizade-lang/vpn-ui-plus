@@ -371,14 +371,17 @@ func (a *NodeController) proxy(c *gin.Context) {
  }
  bearer, err := decryptRemotePanelToken(node.APIToken); if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
  host := net.JoinHostPort(node.Address,strconv.Itoa(int(node.APIPort)))
- target := "https://"+host+remotePath
+ basePath := strings.TrimRight(node.BasePath, "/")
+ targetURL := url.URL{Scheme: "https", Host: host, Path: basePath + remotePath}
+ target := targetURL.String()
  var body io.Reader
  if c.Request.Body != nil { body = c.Request.Body }
  req, err := http.NewRequestWithContext(c.Request.Context(),c.Request.Method,target,body)
  if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
  req.Header.Set("Authorization","Bearer "+bearer)
  for _, key := range []string{"Content-Type","Accept"} { if value:=c.GetHeader(key); value!="" { req.Header.Set(key,value) } }
- client:=&http.Client{Timeout:30*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+ transport := &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: !node.TLSVerify}}
+ client:=&http.Client{Transport: transport, Timeout:30*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
  resp,err:=client.Do(req); if err!=nil { jsonMsg(c,"Proxy remote panel API",err); return }
  defer resp.Body.Close()
  c.Header("Content-Type",resp.Header.Get("Content-Type"))
