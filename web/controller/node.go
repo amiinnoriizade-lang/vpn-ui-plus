@@ -399,6 +399,7 @@ func (a *NodeController) remoteInbounds(c *gin.Context) {
 
 func (a *NodeController) proxy(c *gin.Context) {
  node, err := a.getEnabledNode(c.Param("id")); if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ if err := validateNodeAddress(node.Address, node.AllowPrivate); err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
  remotePath := c.Param("path")
  if !strings.HasPrefix(remotePath,"/panel/api/") || strings.HasPrefix(remotePath,"/panel/api/security/tokens") || strings.Contains(remotePath,"..") {
   c.AbortWithStatus(http.StatusForbidden); return
