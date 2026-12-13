@@ -35,6 +35,9 @@ type nodeCreateForm struct {
 	AllowPrivate bool `json:"allowPrivate" form:"allowPrivate"`
 	TLSVerify *bool `json:"tlsVerify" form:"tlsVerify"`
 	Enabled *bool `json:"enabled" form:"enabled"`
+	ConnectionOutbound string `json:"connectionOutbound" form:"connectionOutbound"`
+	InboundImport string `json:"inboundImport" form:"inboundImport"`
+	SelectedInboundIDs []int `json:"selectedInboundIds" form:"selectedInboundIds"`
 	Token string `json:"apiToken" form:"apiToken"`
 }
 
@@ -172,7 +175,16 @@ func (a *NodeController) create(c *gin.Context) {
 	if encErr != nil { jsonMsg(c, "Create node", encErr); return }
 	tlsVerify := true
 	if form.TLSVerify != nil { tlsVerify = *form.TLSVerify }
-	node := model.Node{Name: form.Name, Remark: form.Remark, Scheme: form.Scheme, Address: form.Address, APIPort: form.APIPort, BasePath: form.BasePath, AllowPrivate: form.AllowPrivate, TLSVerify: tlsVerify, TokenHash: digest, APIToken: encryptedToken, Enabled: form.Enabled == nil || *form.Enabled, Status: "offline"}
+	outbound := strings.TrimSpace(form.ConnectionOutbound)
+	if outbound == "" { outbound = "direct" }
+	if outbound != "direct" { jsonMsg(c, "Create node", errors.New("unsupported connection outbound")); return }
+	inboundImport := strings.TrimSpace(form.InboundImport)
+	if inboundImport == "" { inboundImport = "all" }
+	if inboundImport != "all" && inboundImport != "selected" { jsonMsg(c, "Create node", errors.New("invalid inbound import mode")); return }
+	if inboundImport == "selected" && len(form.SelectedInboundIDs) == 0 { jsonMsg(c, "Create node", errors.New("select at least one inbound to import")); return }
+	selectedIDs := make([]string, 0, len(form.SelectedInboundIDs))
+	for _, id := range form.SelectedInboundIDs { if id <= 0 { jsonMsg(c, "Create node", errors.New("invalid inbound id")); return }; selectedIDs = append(selectedIDs, strconv.Itoa(id)) }
+	node := model.Node{Name: form.Name, Remark: form.Remark, Scheme: form.Scheme, Address: form.Address, APIPort: form.APIPort, BasePath: form.BasePath, AllowPrivate: form.AllowPrivate, TLSVerify: tlsVerify, ConnectionOutbound: outbound, InboundImport: inboundImport, SelectedInboundIDs: strings.Join(selectedIDs, ","), TokenHash: digest, APIToken: encryptedToken, Enabled: form.Enabled == nil || *form.Enabled, Status: "offline"}
 	if err := database.GetDB().Create(&node).Error; err != nil {
 		jsonMsg(c, "Create node", err)
 		return
