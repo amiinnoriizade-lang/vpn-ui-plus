@@ -218,7 +218,7 @@
       user: {},
       serviceState: { available: null, name: 'vpn-ui', installed: false, enabled: false, active: false, unit: '', defaultUnit: '', exePath: '' },
       serviceSaving: false,
-      nodeTokenForm: { name: '', address: '', apiPort: 8443 },
+      nodeTokenForm: { name: '' },
       nodeTokens: { loading: false, items: [], issued: '', error: '' },
       serviceLog: '',
       serviceLogLoading: false,
@@ -403,62 +403,45 @@
 
         return parts.length === 2 ? groups < 8 : groups === 8;
       },
-      async loadSecurityNodeTokens() {
-        this.nodeTokens.loading = true;
-        this.nodeTokens.error = '';
+      // Recovery is intentionally limited to the oldest account when no super-admin exists.
+      async restorePanelOwner() {
+        this.nodeTokens.loading = true; this.nodeTokens.error = '';
         try {
-          const msg = await HttpUtil.get(nodeApiBase + '/list');
-          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Unable to load registered nodes');
+          const msg = await HttpUtil.post('/panel/api/security/tokens/bootstrap-owner');
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Owner recovery failed');
+          this.isSuperAdmin = true;
+          this.$message.success('Original panel owner access restored.');
+          await this.loadSecurityNodeTokens();
+        } catch (e) { this.nodeTokens.error = (e && e.message) || 'Owner recovery failed'; this.$message.error(this.nodeTokens.error); }
+        finally { this.nodeTokens.loading = false; }
+      },
+      async loadSecurityNodeTokens() {
+        this.nodeTokens.loading = true; this.nodeTokens.error = '';
+        try {
+          const msg = await HttpUtil.get('/panel/api/security/tokens/list');
+          if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Unable to load API tokens');
           this.nodeTokens.items = Array.isArray(msg.obj) ? msg.obj : [];
-        } catch (e) {
-          this.nodeTokens.error = (e && e.message) || 'Unable to load registered nodes';
-          this.$message.error(this.nodeTokens.error);
-        } finally {
-          this.nodeTokens.loading = false;
-        }
+        } catch (e) { this.nodeTokens.error = (e && e.message) || 'Unable to load API tokens'; }
+        finally { this.nodeTokens.loading = false; }
       },
       async createSecurityNodeToken() {
         const name = (this.nodeTokenForm.name || '').trim();
-        const address = (this.nodeTokenForm.address || '').trim();
-        const apiPort = Number(this.nodeTokenForm.apiPort) || 8443;
-        if (!name || !address || apiPort < 1 || apiPort > 65535) {
-          this.$message.warning('Enter a node name, address, and valid API port.');
-          return;
-        }
-        this.nodeTokens.loading = true;
-        this.nodeTokens.error = '';
-        this.nodeTokens.issued = '';
+        if (name.length < 2) { this.$message.warning('Enter a token name (at least 2 characters).'); return; }
+        this.nodeTokens.loading = true; this.nodeTokens.issued = '';
         try {
-          const msg = await HttpUtil.post(nodeApiBase + '/create', { name, address, apiPort });
-          if (!msg || !msg.success || !msg.obj || typeof msg.obj.token !== 'string' || !msg.obj.token.startsWith('vupn_')) {
-            throw new Error((msg && msg.msg) || 'The server did not return a node API token. Check super-admin permission and server logs.');
-          }
-          this.nodeTokens.issued = msg.obj.token;
-          this.nodeTokenForm = { name: '', address: '', apiPort: 8443 };
-          this.$message.success('{{ i18n "pages.settings.security.nodeTokenShownOnce" }}');
-          if (this.isSuperAdmin) await this.loadSecurityNodeTokens();
-        } catch (e) {
-          this.nodeTokens.error = (e && e.message) || 'Node token creation failed';
-          this.$message.error(this.nodeTokens.error);
-        } finally {
-          this.nodeTokens.loading = false;
-        }
-      },
-      async rotateSecurityNodeToken(record) {
-        try {
-          const msg = await HttpUtil.post(nodeApiBase + '/rotate/' + record.id);
-          if (!msg || !msg.success || !msg.obj || !msg.obj.token) throw new Error((msg && msg.msg) || 'Token rotation failed');
-          this.nodeTokens.issued = msg.obj.token;
-          this.$message.success('{{ i18n "pages.settings.security.nodeTokenShownOnce" }}');
+          const msg = await HttpUtil.post('/panel/api/security/tokens/create', { name });
+          if (!msg || !msg.success || !msg.obj || !msg.obj.token) throw new Error((msg && msg.msg) || 'API token creation failed');
+          this.nodeTokens.issued = msg.obj.token; this.nodeTokenForm = { name: '' };
+          this.$message.success('API token created. Copy it now; it is shown only once.');
           await this.loadSecurityNodeTokens();
-        } catch (e) { this.$message.error((e && e.message) || 'Token rotation failed'); }
+        } catch (e) { this.nodeTokens.error = (e && e.message) || 'API token creation failed'; this.$message.error(this.nodeTokens.error); }
+        finally { this.nodeTokens.loading = false; }
       },
       async revokeSecurityNodeToken(record) {
         try {
-          const msg = await HttpUtil.post(nodeApiBase + '/revoke/' + record.id);
+          const msg = await HttpUtil.post('/panel/api/security/tokens/revoke/' + record.id);
           if (!msg || !msg.success) throw new Error((msg && msg.msg) || 'Token revocation failed');
-          this.$message.success('{{ i18n "pages.settings.security.revokeToken" }}');
-          await this.loadSecurityNodeTokens();
+          this.$message.success('API token revoked'); await this.loadSecurityNodeTokens();
         } catch (e) { this.$message.error((e && e.message) || 'Token revocation failed'); }
       },
       copySecurityNodeToken() {
@@ -466,8 +449,7 @@
         const copy = navigator.clipboard && navigator.clipboard.writeText
           ? navigator.clipboard.writeText(this.nodeTokens.issued)
           : Promise.reject(new Error('Clipboard requires a secure HTTPS connection'));
-        copy.then(() => this.$message.success('{{ i18n "copied" }}'))
-          .catch(e => this.$message.error((e && e.message) || 'Copy failed'));
+        copy.then(() => this.$message.success('{{ i18n "copied" }}')).catch(e => this.$message.error((e && e.message) || 'Copy failed'));
       },
       async getAllSetting() {
         const msg = await HttpUtil.post("/panel/setting/all");

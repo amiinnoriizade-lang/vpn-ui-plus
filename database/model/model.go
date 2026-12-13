@@ -393,9 +393,18 @@ type Setting struct {
 type Node struct {
 	ID            uint      `json:"id" gorm:"primaryKey;autoIncrement"`
 	Name          string    `json:"name" gorm:"size:120;not null"`
+	Remark        string    `json:"remark" gorm:"size:255"`
+	Scheme        string    `json:"scheme" gorm:"size:8;not null;default:https"`
 	Address       string    `json:"address" gorm:"size:255;not null"`
 	APIPort       uint16    `json:"apiPort" gorm:"not null;default:8443"`
+	BasePath      string    `json:"basePath" gorm:"size:255;not null;default:/"`
+	AllowPrivate  bool      `json:"allowPrivate" gorm:"not null;default:false"`
+	TLSVerify     bool      `json:"tlsVerify" gorm:"not null;default:true"`
+	ConnectionOutbound string `json:"connectionOutbound" gorm:"size:64;not null;default:direct"`
+	InboundImport string `json:"inboundImport" gorm:"size:16;not null;default:all"`
+	SelectedInboundIDs string `json:"selectedInboundIds" gorm:"type:text"`
 	TokenHash     string    `json:"-" gorm:"size:64;uniqueIndex"`
+	APIToken      string    `json:"-" gorm:"size:256"`
 	Enabled       bool      `json:"enabled" gorm:"not null;default:true;index"`
 	Status        string    `json:"status" gorm:"size:16;not null;default:offline;index"`
 	LastHeartbeat int64     `json:"lastHeartbeat" gorm:"not null;default:0"`

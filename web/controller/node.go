@@ -2,8 +2,12 @@ package controller
 
 import (
 	"crypto/rand"
+	"crypto/aes"
+	"crypto/cipher"
+	"encoding/base64"
 	"crypto/sha256"
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"encoding/json"
@@ -22,10 +26,19 @@ import (
 )
 
 type nodeCreateForm struct {
-	Name    string `json:"name" form:"name" binding:"required"`
+	Name string `json:"name" form:"name" binding:"required"`
+	Remark string `json:"remark" form:"remark"`
+	Scheme string `json:"scheme" form:"scheme"`
 	Address string `json:"address" form:"address" binding:"required"`
 	APIPort uint16 `json:"apiPort" form:"apiPort"`
-	Token   string `json:"apiToken" form:"apiToken"`
+	BasePath string `json:"basePath" form:"basePath"`
+	AllowPrivate bool `json:"allowPrivate" form:"allowPrivate"`
+	TLSVerify *bool `json:"tlsVerify" form:"tlsVerify"`
+	Enabled *bool `json:"enabled" form:"enabled"`
+	ConnectionOutbound string `json:"connectionOutbound" form:"connectionOutbound"`
+	InboundImport string `json:"inboundImport" form:"inboundImport"`
+	SelectedInboundIDs []int `json:"selectedInboundIds" form:"selectedInboundIds"`
+	Token string `json:"apiToken" form:"apiToken"`
 }
 
 type nodeHeartbeat struct {
@@ -41,10 +54,12 @@ func (a *NodeController) initRouter(root, api *gin.RouterGroup) {
 	admin.Use(requireSuperAdmin())
 	admin.GET("/list", a.list)
 	admin.GET("/test/:id", a.testConnection)
+	admin.POST("/test-draft", a.testDraftConnection)
 	admin.GET("/inbounds/:id", a.remoteInbounds)
 	admin.POST("/create", a.create)
 	admin.POST("/rotate/:id", a.rotate)
 	admin.POST("/revoke/:id", a.revoke)
+	admin.Any("/proxy/:id/*path", a.proxy)
 
 	// This endpoint is intentionally outside /panel/api: a remote executor has no
 	// browser session. Its only authority is its own per-node bearer token.
@@ -59,6 +74,25 @@ func newNodeToken() (string, string, error) {
 	token := "vupn_" + hex.EncodeToString(raw)
 	sum := sha256.Sum256([]byte(token))
 	return token, hex.EncodeToString(sum[:]), nil
+}
+
+func validateNodeAddress(host string, allowPrivate bool) error {
+	host = strings.TrimSpace(host)
+	if host == "" || strings.ContainsAny(host, " /\\\\") { return errors.New("invalid node host") }
+	var ips []net.IP
+	if ip := net.ParseIP(host); ip != nil { ips = []net.IP{ip} } else {
+		resolved, err := net.LookupIP(host)
+		if err != nil || len(resolved) == 0 { return errors.New("node hostname could not be resolved") }
+		ips = resolved
+	}
+	if !allowPrivate {
+		for _, ip := range ips {
+			if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast() {
+				return errors.New("private or local node addresses are blocked; enable Allow private address only for a trusted network")
+			}
+		}
+	}
+	return nil
 }
 
 func tokenDigest(token string) string {
@@ -84,7 +118,7 @@ func tokenDigest(token string) string {
 	if err != nil {
 		return "", nil, err
 	}
-	node := &model.Node{Name: name, Address: address, APIPort: apiPort, TokenHash: digest, Enabled: true, Status: "offline"}
+	node := &model.Node{Name: name, Address: address, APIPort: apiPort, Scheme: "https", BasePath: "/", TLSVerify: true, TokenHash: digest, Enabled: true, Status: "offline"}
 	if err := database.GetDB().Create(node).Error; err != nil {
 		return "", nil, err
 	}
@@ -115,7 +149,14 @@ func (a *NodeController) create(c *gin.Context) {
 		return
 	}
 	form.Name = strings.TrimSpace(form.Name)
+	form.Remark = strings.TrimSpace(form.Remark)
 	form.Address = strings.TrimSpace(form.Address)
+	form.Scheme = strings.ToLower(strings.TrimSpace(form.Scheme))
+	if form.Scheme == "" { form.Scheme = "https" }
+	if form.Scheme != "https" && form.Scheme != "http" { jsonMsg(c, "Create node", errors.New("scheme must be http or https")); return }
+	form.BasePath = "/" + strings.Trim(strings.TrimSpace(form.BasePath), "/")
+	if form.BasePath == "/" { form.BasePath = "" }
+	if form.Scheme == "http" { jsonMsg(c, "Create node", errors.New("HTTP is not supported for bearer-token connections; use HTTPS")); return }
 	if len(form.Name) < 2 || len(form.Name) > 120 || len(form.Address) > 255 || strings.Contains(form.Address, "://") {
 		jsonMsg(c, "Create node", errors.New("invalid name or host"))
 		return
@@ -124,28 +165,21 @@ func (a *NodeController) create(c *gin.Context) {
 		jsonMsg(c, "Create node", errors.New("address must be an IP address or hostname"))
 		return
 	}
+	if err := validateNodeAddress(form.Address, form.AllowPrivate); err != nil { jsonMsg(c, "Create node", err); return }
 	if form.APIPort == 0 {
 		form.APIPort = 8443
 	}
-	// A token may be supplied by an already-installed node, or issued here for
-	// first-time enrollment. Only its SHA-256 digest is persisted on the Master.
+	// A node must be an independently installed AMIN panel. The master never
+	// mints credentials for a remote host: the token is created on that child
+	// panel under Settings > Security > Panel API Tokens.
 	token := strings.TrimSpace(form.Token)
-	if token == "" {
-		var err error
-		token, _, err = newNodeToken()
-		if err != nil {
-			jsonMsg(c, "Create node", err)
-			return
-		}
-	} else {
-		if len(token) != 69 || !strings.HasPrefix(token, "vupn_") {
-			jsonMsg(c, "Create node", errors.New("invalid API token format; expected a vupn_ token"))
-			return
-		}
-		if _, err := hex.DecodeString(strings.TrimPrefix(token, "vupn_")); err != nil {
-			jsonMsg(c, "Create node", errors.New("invalid API token format; token suffix must be hexadecimal"))
-			return
-		}
+	if len(token) != 73 || !strings.HasPrefix(token, "amin_api_") {
+		jsonMsg(c, "Create node", errors.New("enter a valid amin_api_ token generated by the remote panel"))
+		return
+	}
+	if _, err := hex.DecodeString(strings.TrimPrefix(token, "amin_api_")); err != nil {
+		jsonMsg(c, "Create node", errors.New("invalid panel API token format"))
+		return
 	}
 	digest := tokenDigest(token)
 	var existing int64
@@ -157,18 +191,26 @@ func (a *NodeController) create(c *gin.Context) {
 		jsonMsg(c, "Create node", errors.New("this API token is already registered to another node"))
 		return
 	}
-	node := model.Node{Name: form.Name, Address: form.Address, APIPort: form.APIPort, TokenHash: digest, Enabled: true, Status: "offline"}
+	encryptedToken, encErr := encryptRemotePanelToken(token)
+	if encErr != nil { jsonMsg(c, "Create node", encErr); return }
+	tlsVerify := true
+	if form.TLSVerify != nil { tlsVerify = *form.TLSVerify }
+	outbound := strings.TrimSpace(form.ConnectionOutbound)
+	if outbound == "" { outbound = "direct" }
+	if outbound != "direct" { jsonMsg(c, "Create node", errors.New("unsupported connection outbound")); return }
+	inboundImport := strings.TrimSpace(form.InboundImport)
+	if inboundImport == "" { inboundImport = "all" }
+	if inboundImport != "all" && inboundImport != "selected" { jsonMsg(c, "Create node", errors.New("invalid inbound import mode")); return }
+	if inboundImport == "selected" && len(form.SelectedInboundIDs) == 0 { jsonMsg(c, "Create node", errors.New("select at least one inbound to import")); return }
+	selectedIDs := make([]string, 0, len(form.SelectedInboundIDs))
+	for _, id := range form.SelectedInboundIDs { if id <= 0 { jsonMsg(c, "Create node", errors.New("invalid inbound id")); return }; selectedIDs = append(selectedIDs, strconv.Itoa(id)) }
+	node := model.Node{Name: form.Name, Remark: form.Remark, Scheme: form.Scheme, Address: form.Address, APIPort: form.APIPort, BasePath: form.BasePath, AllowPrivate: form.AllowPrivate, TLSVerify: tlsVerify, ConnectionOutbound: outbound, InboundImport: inboundImport, SelectedInboundIDs: strings.Join(selectedIDs, ","), TokenHash: digest, APIToken: encryptedToken, Enabled: form.Enabled == nil || *form.Enabled, Status: "offline"}
 	if err := database.GetDB().Create(&node).Error; err != nil {
 		jsonMsg(c, "Create node", err)
 		return
 	}
-	// If generated here, plaintext is returned once so it can be installed on
-	// the remote node. If supplied, it is never echoed back to the browser.
-	result := gin.H{"node": node}
-	if strings.TrimSpace(form.Token) == "" {
-		result["token"] = token
-	}
-	jsonObj(c, result, nil)
+	// The credential is never echoed by the master after registration.
+	jsonObj(c, gin.H{"node": node}, nil)
 }
 
 func (a *NodeController) rotate(c *gin.Context) {
@@ -220,19 +262,48 @@ func (a *NodeController) revoke(c *gin.Context) {
 // remoteRequest makes a verified TLS request to a configured node. The
 // Master sends the stored token digest; the node agent compares it in constant time.
 // Redirects are disabled so a bearer credential is never forwarded to another host.
+
+func remotePanelTokenKey() ([]byte, error) {
+ var setting model.Setting
+ if err := database.GetDB().Where("key = ?", "secret").First(&setting).Error; err != nil || setting.Value == "" { return nil, errors.New("panel secret is unavailable; cannot protect remote API credential") }
+ sum := sha256.Sum256([]byte(setting.Value)); return sum[:], nil
+}
+func encryptRemotePanelToken(token string) (string, error) {
+ key, err := remotePanelTokenKey(); if err != nil { return "", err }
+ block, err := aes.NewCipher(key); if err != nil { return "", err }; gcm, err := cipher.NewGCM(block); if err != nil { return "", err }
+ nonce := make([]byte, gcm.NonceSize()); if _, err = rand.Read(nonce); err != nil { return "", err }
+ sealed := gcm.Seal(nonce, nonce, []byte(token), []byte("amin-panel-node-token-v1")); return "enc:"+base64.RawStdEncoding.EncodeToString(sealed), nil
+}
+func decryptRemotePanelToken(value string) (string, error) {
+ if !strings.HasPrefix(value, "enc:") { return "", errors.New("remote panel token is not encrypted") }
+ raw, err := base64.RawStdEncoding.DecodeString(strings.TrimPrefix(value, "enc:")); if err != nil { return "", err }
+ key, err := remotePanelTokenKey(); if err != nil { return "", err }; block, err := aes.NewCipher(key); if err != nil { return "", err }; gcm, err := cipher.NewGCM(block); if err != nil { return "", err }
+ if len(raw) < gcm.NonceSize() { return "", errors.New("encrypted remote panel token is truncated") }
+ plain, err := gcm.Open(nil, raw[:gcm.NonceSize()], raw[gcm.NonceSize():], []byte("amin-panel-node-token-v1")); if err != nil { return "", errors.New("could not decrypt remote panel token; panel secret may have changed") }; return string(plain), nil
+}
 func (a *NodeController) remoteRequest(node *model.Node, path string) ([]byte, int, error) {
 	if node == nil || !node.Enabled || node.Address == "" || node.APIPort == 0 {
 		return nil, 0, errors.New("node is disabled or has invalid connection details")
 	}
+	if err := validateNodeAddress(node.Address, node.AllowPrivate); err != nil { return nil, 0, err }
 	host := net.JoinHostPort(node.Address, strconv.Itoa(int(node.APIPort)))
-	target := url.URL{Scheme: "https", Host: host, Path: path}
+	basePath := strings.TrimRight(node.BasePath, "/")
+	target := url.URL{Scheme: "https", Host: host, Path: basePath + path}
 	req, err := http.NewRequest(http.MethodGet, target.String(), nil)
 	if err != nil {
 		return nil, 0, err
 	}
-	req.Header.Set("Authorization", "Bearer "+node.TokenHash)
+	bearer := node.TokenHash
+	if node.APIToken != "" {
+		var decryptErr error
+		bearer, decryptErr = decryptRemotePanelToken(node.APIToken)
+		if decryptErr != nil { return nil, 0, decryptErr }
+	}
+	req.Header.Set("Authorization", "Bearer "+bearer)
 	req.Header.Set("Accept", "application/json")
+	transport := &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: !node.TLSVerify}}
 	client := &http.Client{
+		Transport: transport,
 		Timeout: 8 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -265,23 +336,45 @@ func (a *NodeController) getEnabledNode(id string) (*model.Node, error) {
 	return &node, nil
 }
 
+func (a *NodeController) testDraftConnection(c *gin.Context) {
+	var form nodeCreateForm
+	if err := c.ShouldBindJSON(&form); err != nil { jsonMsg(c, "Test node connection", errors.New("invalid node details")); return }
+	host := strings.TrimSpace(form.Address)
+	if host == "" || form.APIPort == 0 { jsonMsg(c, "Test node connection", errors.New("enter host and port")); return }
+	if err := validateNodeAddress(host, form.AllowPrivate); err != nil { jsonMsg(c, "Test node connection", err); return }
+	token := strings.TrimSpace(form.Token)
+	if len(token) != 73 || !strings.HasPrefix(token, "amin_api_") { jsonMsg(c, "Test node connection", errors.New("enter the remote panel API token")); return }
+	base := "/" + strings.Trim(strings.TrimSpace(form.BasePath), "/")
+	if base == "/" { base = "" }
+	target := url.URL{Scheme:"https", Host:net.JoinHostPort(host,strconv.Itoa(int(form.APIPort))), Path:base+"/panel/api/inbounds/list"}
+	req, err := http.NewRequest(http.MethodGet,target.String(),nil); if err != nil { jsonMsg(c,"Test node connection",err); return }
+	req.Header.Set("Authorization","Bearer "+token); req.Header.Set("Accept","application/json")
+	verify := form.TLSVerify == nil || *form.TLSVerify
+	client := &http.Client{Timeout:8*time.Second, Transport:&http.Transport{TLSClientConfig:&tls.Config{MinVersion:tls.VersionTLS12,InsecureSkipVerify:!verify}}, CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+	resp, err := client.Do(req); if err != nil { jsonMsg(c,"Test node connection",err); return }; defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body,2<<20)); if err != nil { jsonMsg(c,"Test node connection",err); return }
+	var payload map[string]any
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 || json.Unmarshal(body,&payload)!=nil || payload["success"]!=true { jsonMsg(c,"Test node connection",fmt.Errorf("remote panel API check failed (HTTP %d)",resp.StatusCode)); return }
+	jsonObj(c,gin.H{"reachable":true,"inbounds":payload["obj"]},nil)
+}
+
 func (a *NodeController) testConnection(c *gin.Context) {
 	node, err := a.getEnabledNode(c.Param("id"))
 	if err != nil {
 		jsonMsg(c, "Test node connection", err)
 		return
 	}
-	body, _, err := a.remoteRequest(node, "/node-api/v1/health")
+	body, _, err := a.remoteRequest(node, "/panel/api/inbounds/list")
 	if err != nil {
 		jsonMsg(c, "Test node connection", err)
 		return
 	}
-	var health map[string]any
-	if err := json.Unmarshal(body, &health); err != nil || health["success"] != true {
-		jsonMsg(c, "Test node connection", errors.New("node agent returned an invalid health response"))
+	var response map[string]any
+	if err := json.Unmarshal(body, &response); err != nil || response["success"] != true {
+		jsonMsg(c, "Test node connection", errors.New("remote panel returned an invalid API response"))
 		return
 	}
-	jsonObj(c, health, nil)
+	jsonObj(c, gin.H{"success": true, "type": "panel-api", "inbounds": response["obj"]}, nil)
 }
 
 func (a *NodeController) remoteInbounds(c *gin.Context) {
@@ -290,17 +383,45 @@ func (a *NodeController) remoteInbounds(c *gin.Context) {
 		jsonMsg(c, "Read node inbounds", err)
 		return
 	}
-	body, _, err := a.remoteRequest(node, "/node-api/v1/inbounds")
+	body, _, err := a.remoteRequest(node, "/panel/api/inbounds/list")
 	if err != nil {
 		jsonMsg(c, "Read node inbounds", err)
 		return
 	}
 	var result map[string]any
 	if err := json.Unmarshal(body, &result); err != nil || result["success"] != true {
-		jsonMsg(c, "Read node inbounds", errors.New("node agent returned an invalid inbound response"))
+		jsonMsg(c, "Read node inbounds", errors.New("remote panel returned an invalid inbound response"))
 		return
 	}
-	jsonObj(c, result["inbounds"], nil)
+	jsonObj(c, result["obj"], nil)
+}
+
+
+func (a *NodeController) proxy(c *gin.Context) {
+ node, err := a.getEnabledNode(c.Param("id")); if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ if err := validateNodeAddress(node.Address, node.AllowPrivate); err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ remotePath := c.Param("path")
+ if !strings.HasPrefix(remotePath,"/panel/api/") || strings.HasPrefix(remotePath,"/panel/api/security/tokens") || strings.Contains(remotePath,"..") {
+  c.AbortWithStatus(http.StatusForbidden); return
+ }
+ bearer, err := decryptRemotePanelToken(node.APIToken); if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ host := net.JoinHostPort(node.Address,strconv.Itoa(int(node.APIPort)))
+ basePath := strings.TrimRight(node.BasePath, "/")
+ targetURL := url.URL{Scheme: "https", Host: host, Path: basePath + remotePath}
+ target := targetURL.String()
+ var body io.Reader
+ if c.Request.Body != nil { body = c.Request.Body }
+ req, err := http.NewRequestWithContext(c.Request.Context(),c.Request.Method,target,body)
+ if err != nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ req.Header.Set("Authorization","Bearer "+bearer)
+ for _, key := range []string{"Content-Type","Accept"} { if value:=c.GetHeader(key); value!="" { req.Header.Set(key,value) } }
+ transport := &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: !node.TLSVerify}}
+ client:=&http.Client{Transport: transport, Timeout:30*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+ resp,err:=client.Do(req); if err!=nil { jsonMsg(c,"Proxy remote panel API",err); return }
+ defer resp.Body.Close()
+ c.Header("Content-Type",resp.Header.Get("Content-Type"))
+ c.Status(resp.StatusCode)
+ _,_ = io.Copy(c.Writer,io.LimitReader(resp.Body,8<<20))
 }
 
 func (a *NodeController) heartbeat(c *gin.Context) {

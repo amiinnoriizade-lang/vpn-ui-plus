@@ -4,7 +4,6 @@ import (
 	"crypto/tls"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -35,7 +34,7 @@ func TestNodeHeartbeatRequiresTLSAndRejectsSpoofedForwardedProto(t *testing.T) {
 	token := "vupn_" + strings.Repeat("a", 64)
 	node := model.Node{
 		Name:      "test-node",
-		Address:   "node.example.test",
+		Address:   "1.1.1.1",
 		APIPort:   8443,
 		TokenHash: tokenDigest(token),
 		Enabled:   true,
@@ -90,64 +89,21 @@ func TestNodeHeartbeatRequiresTLSAndRejectsSpoofedForwardedProto(t *testing.T) {
 }
 
 
-func TestCreateNodeIssuesOneTimeTokenWhenNoTokenSupplied(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	initNodeControllerTestDB(t)
-
-	r := gin.New()
-	r.POST("/nodes/create", (&NodeController{}).create)
-	req := httptest.NewRequest(http.MethodPost, "/nodes/create",
-		strings.NewReader(`{"name":"new-node","address":"node.example.test","apiPort":8443}`))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	r.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("create status = %d; body=%s", rec.Code, rec.Body.String())
-	}
-
-	var response struct {
-		Success bool `json:"success"`
-		Obj struct {
-			Token string `json:"token"`
-			Node struct {
-				ID uint `json:"id"`
-			} `json:"node"`
-		} `json:"obj"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if !response.Success {
-		t.Fatalf("create failed: %s", rec.Body.String())
-	}
-	if len(response.Obj.Token) != 69 || !strings.HasPrefix(response.Obj.Token, "vupn_") {
-		t.Fatalf("invalid one-time token returned: %q", response.Obj.Token)
-	}
-	if response.Obj.Node.ID == 0 {
-		t.Fatal("created node ID was not returned")
-	}
-	if strings.Contains(rec.Body.String(), "TokenHash") || strings.Contains(rec.Body.String(), tokenDigest(response.Obj.Token)) {
-		t.Fatal("token digest must not be exposed in the API response")
-	}
-
-	var stored model.Node
-	if err := database.GetDB().First(&stored, response.Obj.Node.ID).Error; err != nil {
-		t.Fatalf("load persisted node: %v", err)
-	}
-	if stored.TokenHash != tokenDigest(response.Obj.Token) {
-		t.Fatal("persisted token digest does not match the one-time token")
-	}
-	if strings.Contains(stored.TokenHash, response.Obj.Token) {
-		t.Fatal("plaintext token was persisted")
-	}
+func TestCreateNodeRequiresRemotePanelToken(t *testing.T) {
+ gin.SetMode(gin.TestMode); initNodeControllerTestDB(t)
+ r:=gin.New(); r.POST("/nodes/create",(&NodeController{}).create)
+ req:=httptest.NewRequest(http.MethodPost,"/nodes/create",strings.NewReader(`{"name":"new-node","address":"1.1.1.1","apiPort":8443}`))
+ req.Header.Set("Content-Type","application/json"); rec:=httptest.NewRecorder(); r.ServeHTTP(rec,req)
+ if rec.Code!=http.StatusOK || !strings.Contains(rec.Body.String(),"amin_api_") { t.Fatalf("registration without child panel token must fail: %d %s",rec.Code,rec.Body.String()) }
 }
 
 func TestCreateNodeAcceptsExistingTokenWithoutEchoingIt(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	initNodeControllerTestDB(t)
+	if err := database.GetDB().Create(&model.Setting{Key: "secret", Value: "test-panel-secret-for-encryption"}).Error; err != nil { t.Fatalf("seed panel secret: %v", err) }
 
-	token := "vupn_" + strings.Repeat("b", 64)
-	body := `{"name":"existing-node","address":"node.example.test","apiPort":8443,"apiToken":"` + token + `"}`
+	token := "amin_api_" + strings.Repeat("b", 64)
+	body := `{"name":"existing-node","address":"1.1.1.1","apiPort":8443,"apiToken":"` + token + `"}`
 	r := gin.New()
 	r.POST("/nodes/create", (&NodeController{}).create)
 	req := httptest.NewRequest(http.MethodPost, "/nodes/create", strings.NewReader(body))
@@ -167,13 +123,13 @@ func TestCreateNodeAcceptsExistingTokenWithoutEchoingIt(t *testing.T) {
 	}
 	sum := sha256.Sum256([]byte(token))
 	want := hex.EncodeToString(sum[:])
-	if node.TokenHash != want {
-		t.Fatalf("stored token hash = %q; want %q", node.TokenHash, want)
-	}
+	if node.TokenHash != want { t.Fatalf("stored token hash = %q; want %q", node.TokenHash, want) }
+	if node.APIToken == token || !strings.HasPrefix(node.APIToken, "enc:") { t.Fatal("remote panel bearer token must be encrypted at rest") }
+	decrypted, err := decryptRemotePanelToken(node.APIToken); if err != nil || decrypted != token { t.Fatalf("encrypted token did not round-trip: %v", err) }
 
 	// The same credential cannot silently enroll a second node.
 	duplicate := httptest.NewRequest(http.MethodPost, "/nodes/create", strings.NewReader(
-		`{"name":"duplicate-node","address":"other.example.test","apiPort":8443,"apiToken":"`+token+`"}`,
+		`{"name":"duplicate-node","address":"8.8.8.8","apiPort":8443,"apiToken":"`+token+`"}`,
 	))
 	duplicate.Header.Set("Content-Type", "application/json")
 	duplicateRec := httptest.NewRecorder()
@@ -187,7 +143,7 @@ func TestIssueNodeTokenRegistersNodeAndStoresOnlyDigest(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	initNodeControllerTestDB(t)
 
-	token, node, err := IssueNodeToken("install-node", "node.example.test", 9443)
+	token, node, err := IssueNodeToken("install-node", "1.1.1.1", 9443)
 	if err != nil {
 		t.Fatalf("issue node token: %v", err)
 	}
@@ -204,7 +160,7 @@ func TestIssueNodeTokenRegistersNodeAndStoresOnlyDigest(t *testing.T) {
 	if stored.TokenHash != tokenDigest(token) {
 		t.Fatal("database did not store the token digest")
 	}
-	if stored.Name != "install-node" || stored.Address != "node.example.test" || stored.APIPort != 9443 {
+	if stored.Name != "install-node" || stored.Address != "1.1.1.1" || stored.APIPort != 9443 {
 		t.Fatalf("wrong node details stored: %+v", stored)
 	}
 }

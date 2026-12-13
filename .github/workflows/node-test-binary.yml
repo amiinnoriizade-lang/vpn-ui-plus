@@ -1,0 +1,77 @@
+name: Build node test binary (AMD64)
+
+on:
+  push:
+    branches:
+      - feature/complete-sanaei-style-node-management
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-test-binary-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Restore required upstream source trees
+        run: |
+          set -euxo pipefail
+          rm -rf third_party/Xray-core third_party/telemt
+          mkdir -p third_party
+          git clone --depth 1 --branch main https://github.com/Sir-MmD/Xray-core.git third_party/Xray-core
+          git clone --depth 1 --branch main https://github.com/Sir-MmD/telemt.git third_party/telemt
+          test -d third_party/Xray-core/.git
+          test -d third_party/telemt/.git
+
+      - name: Install Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.2"
+          cache: true
+
+      - name: Verify build tools
+        run: |
+          set -eux
+          go version
+          docker version
+          git --version
+
+      - name: Build complete panel and bundled VPN daemons
+        env:
+          DOCKER_NET: --network=host
+        run: |
+          set -euxo pipefail
+          chmod +x build.sh
+          ./build.sh --force
+
+      - name: Verify executable
+        run: |
+          set -eux
+          echo "Building source commit: $GITHUB_SHA"
+          test -s build/out/vpn-ui-amd64
+          file build/out/vpn-ui-amd64
+          file build/out/vpn-ui-amd64 | grep -q ELF
+          chmod 0755 build/out/vpn-ui-amd64
+          sha256sum build/out/vpn-ui-amd64 | tee build/out/vpn-ui-amd64.sha256
+
+      - name: Upload isolated test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: vpn-ui-plus-node-test-amd64-${{ github.sha }}
+          path: |
+            build/out/vpn-ui-amd64
+            build/out/vpn-ui-amd64.sha256
+          if-no-files-found: error
+          retention-days: 14
