@@ -57,7 +57,7 @@ func (s *SubService) CredentialCards(subId, host string) string {
 		_ = json.Unmarshal([]byte(inbound.Settings), &settings)
 
 		server := strings.TrimSpace(inbound.Listen)
-		if server == "" || server == "0.0.0.0" || server == "::" {
+		if server == "" || server == "0.0.0.0" || server == "::" || server == "[::]" {
 			server = host
 		}
 		for _, client := range clients {
