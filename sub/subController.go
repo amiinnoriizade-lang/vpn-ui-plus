@@ -167,6 +167,7 @@ func (a *SUBController) subs(c *gin.Context) {
 				"subClashUrl":  page.SubClashUrl,
 				"result":       page.Result,
 				"configs":      page.Configs,
+				"credentialCards": a.subService.CredentialCards(subId, host),
 			})
 			return
 		}

@@ -1,0 +1,33 @@
+name: Subscription credential card checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "sub/**"
+      - "database/**"
+      - "web/service/**"
+      - "web/html/settings/panel/subscription/**"
+      - "web/assets/js/subscription.js"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/subscription-fix-check.yml"
+  push:
+    branches: [fix/subscription-credential-protocol-cards]
+
+permissions:
+  contents: read
+
+jobs:
+  go-subscription:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test subscription package
+        run: |
+          go test ./sub/...
+          go vet ./sub/...
