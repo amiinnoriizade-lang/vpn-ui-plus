@@ -1,0 +1,1 @@
+Placeholder so go:embed compiles in source-only checkouts; release builds populate this directory with daemon bundles.
