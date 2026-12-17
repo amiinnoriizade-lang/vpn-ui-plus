@@ -144,7 +144,6 @@ func (a *SUBController) subs(c *gin.Context) {
 			// config files as downloads. Rendered only for the browser view, since a
 			// subscription client has no use for them.
 			page.Configs = a.subService.ConfigLinks(subId, host, scheme, hostWithPort, a.subPath)
-			page.CredentialCards = a.subService.CredentialCards(subId, host)
 			c.HTML(200, "subpage.html", gin.H{
 				"title":        "subscription.title",
 				"cur_ver":      config.GetVersion(),
@@ -168,7 +167,7 @@ func (a *SUBController) subs(c *gin.Context) {
 				"subClashUrl":  page.SubClashUrl,
 				"result":       page.Result,
 				"configs":      page.Configs,
-				"credentialCards": page.CredentialCards,
+				"credentialCards": a.subService.CredentialCards(subId, host),
 			})
 			return
 		}
