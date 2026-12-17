@@ -21,6 +21,14 @@
     uploadByte: parseInt(el.getAttribute('data-uploadbyte') || '0', 10) || 0,
     totalByte: parseInt(el.getAttribute('data-totalbyte') || '0', 10) || 0,
     datepicker: el.getAttribute('data-datepicker') || 'gregorian',
+    credentialCards: (() => {
+      try {
+        const encoded = el.getAttribute('data-credential-cards') || '';
+        const decoded = decodeB64(encoded);
+        const parsed = decoded ? JSON.parse(decoded) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    })(),
   };
 
   // Normalize lastOnline to milliseconds if it looks like seconds
@@ -312,7 +320,23 @@
     },
     computed: {
       connectionCards() {
-        return this.links.map((link, idx) => parseConnectionCard(link, idx));
+        const structured = (this.app.credentialCards || []).map((card, idx) => ({
+          ...card,
+          key: card.key || ('credential-' + idx),
+          index: idx,
+          qrId: 'connection-qr-credential-' + idx,
+          credentialProfile: true,
+          importable: false,
+          scheme: 'VPN ACCOUNT',
+          logo: protocolLogo(card.protocol),
+          icon: protocolIcon(card.protocol),
+          fields: Array.isArray(card.fields) ? card.fields : [],
+        }));
+        const consumed = new Set(structured.map(card => card.link).filter(Boolean));
+        const parsed = this.links
+          .filter(link => !consumed.has(link))
+          .map((link, idx) => parseConnectionCard(link, idx));
+        return structured.concat(parsed);
       },
       isMobile() {
         return this.viewportWidth < 576;
