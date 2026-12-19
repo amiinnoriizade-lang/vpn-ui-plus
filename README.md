@@ -1,3 +1,10 @@
+> [!CAUTION]
+> **در حال اقدام و بازسازی — لطفاً فعلاً نصب نکنید.** این پروژه در حال بازسازی و تکمیل است؛ تا اعلام انتشار نسخه پایدار، آن را نصب یا روی سرور عملیاتی اجرا نکنید.
+>
+> **UNDER RECONSTRUCTION — PLEASE DO NOT INSTALL.** This project is being rebuilt. Do not install or deploy it on a production server until a stable release is explicitly announced.
+
+---
+
 [English](/README.md) | [فارسی](/README_FA.md) | [العربية](/README_AR.md) | [中文](/README_ZH.md) | [Español](/README_ES.md) | [Русский](/README_RU.md) | [Türkçe](/README_TR.md)
 
 <p align="center">
