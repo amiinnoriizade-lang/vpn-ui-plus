@@ -49,6 +49,8 @@ func (a *APIController) initRouter(g *gin.RouterGroup, customGeo *service.Custom
 	// Inbounds API
 	inbounds := api.Group("/inbounds")
 	a.inboundController = NewInboundController(inbounds)
+	// Reseller administration, including the authenticated allowance recharge API.
+	NewResellerController(inbounds)
 
 	// Clients API: the account-centric read model behind the Clients page. Same
 	// claim as the inbounds group because it shows the same accounts from the other
